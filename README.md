@@ -1,6 +1,16 @@
-# STAIT
+# Spatio-Temporal Agent Inference Toolkit (STAIT)
+
+## Description
+Toolbox of Python and MATLAB code to import, agregate, and standardize spatio-temporal data from both humans and agents (robots). This workflow is designed to easy represent, visualize, and analyze timeseries (movement) data in three dimension, to include properties and methods for representing the environment (e.g. objects).  
+
+## Installation
+````
+git pull https://gitlab.sitcore.net/VisualSearch/STAIT.git
+````
 
 
+
+## === Reference Section ===
 
 ## Getting started
 
