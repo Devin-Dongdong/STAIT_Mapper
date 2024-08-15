@@ -13,7 +13,7 @@ classdef GazeData < TimeSeries
 
           requiredFields = {'time','location_x','location_y','location_z', ...
             'direction_x', 'direction_y','direction_z'};
-          actualFields = obj.data.Properties.VariableNames;
+          actualFields = obj.Data.Properties.VariableNames;
           idx_hasField = ismember(requiredFields, actualFields);
 
           if all(idx_hasField)

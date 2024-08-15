@@ -12,7 +12,7 @@ classdef TrackerData < TimeSeries
    methods
       function checkData(obj)
           requiredFields = {'time', 'location_x','location_y','location_z','forward_x','forward_y','forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z'};
-          actualFields = obj.data.Properties.VariableNames;
+          actualFields = obj.Data.Properties.VariableNames;
           idx_hasField = ismember(requiredFields, actualFields);
           if all(idx_hasField)
               disp('HeadData contains all required fields.')

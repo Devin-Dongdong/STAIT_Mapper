@@ -9,7 +9,7 @@ clear
 clc
 
 %% Set Paths
-rootpath = 'C:\Users\mnonte\Documents\MATLAB\tools\STAIT\';
+rootpath = 'C:\Users\DCS\OneDrive\Documents\MATLAB\STAIT\Analysis\MATLAB\';
 fname_head = [rootpath, 'ExampleData\level01_headData'];
 fname_gaze_main = [rootpath, 'ExampleData\level01_gazeData_comb'];
 fname_gaze_right = [rootpath, 'ExampleData\level01_gazeData_right'];
@@ -18,8 +18,8 @@ fname_controller_right = [rootpath, 'ExampleData\level01_controllerData_right'];
 fname_controller_left = [rootpath, 'ExampleData\level01_controllerData_left'];
 
 %% Add Class Definitions to the Path
-restoredefaultpath
-addpath([rootpath, 'ClassDefinitions'])
+%restoredefaultpath
+%addpath([rootpath, 'ClassDefinitions'])
 
 %% Load Data and Create Instances of TrackerData and GazeData
 tic
