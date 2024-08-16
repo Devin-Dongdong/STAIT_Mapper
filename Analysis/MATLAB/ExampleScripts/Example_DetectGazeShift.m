@@ -1,6 +1,5 @@
 %% Example_DetectGazeShift.m
-% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
-% number W911QX21D0004
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
 % Contributors: Mike Nonte 
 
 %% Clear Workspace
@@ -9,12 +8,9 @@ clear
 clc
 
 %% Set Paths
-rootpath = 'C:\Users\mnonte\Documents\MATLAB\tools\STAIT\';
-fname_gaze = [rootpath, 'ExampleData\level01_gazeData_main'];
-
-%% Add STAIT Toolbox to the Path
-restoredefaultpath
-addpath(genpath(rootpath))
+% Note: assume all STAIT\Analysis\MATLAB\. folders, including ClassDefinitions and ExampleData are in PATH
+%rootpath = 'C:\Users\mnonte\Documents\MATLAB\tools\STAIT\';
+fname_gaze = 'level01_gazeData_comb';
 
 %% Load Data and Create Instances of HeadData and GazeData
 tic
@@ -27,11 +23,11 @@ gazeData.checkData
 %% Detect Gaze Events
 gaze_shift_event = gazeData.detectGazeShifts;
 
-%%
-time = double(gazeData.data.time)/1e3;
-gazeUV = [gazeData.data.direction_x, ...
-          gazeData.data.direction_y, ...
-          gazeData.data.direction_z];
+%% Visualize
+time = double(gazeData.Data.time)/1e3;
+gazeUV = [gazeData.Data.direction_x, ...
+          gazeData.Data.direction_y, ...
+          gazeData.Data.direction_z];
 gazeVel = [zeros(1,3); diff(gazeUV)./diff(time)];
 
 M = NaN(size(gazeVel,1),1);
@@ -43,6 +39,8 @@ end
 figure
 plot(time, M, 'k')
 hold on
-xline(gazeData.event.StartTime, 'g--')
-xline(gazeData.event.StopTime, 'r--')
+xline(gazeData.Event.StartTime, 'g--')
+xline(gazeData.Event.StopTime, 'r--')
 xlim([0 30])
+xlabel('Time (sec)')
+ylabel('Velocity (norm)')

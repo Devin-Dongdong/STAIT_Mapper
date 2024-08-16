@@ -1,12 +1,11 @@
 %% GazeData.m
-% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
-% number W911QX21D0004
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
 % Contributors: Mike Nonte 
 
-%%
+%% Class Definition
 classdef GazeData < TimeSeries
    properties
-       
+       Event
    end
    methods
       function checkData(obj)
@@ -41,10 +40,10 @@ classdef GazeData < TimeSeries
           obj.checkData
 
           % Run detectGazeShifts
-          time = double(obj.data.time)/1e3; % FIXME - put time scaler in metadata, call it here to ensure proper conversion to seconds
-          eyeUV = [obj.data.direction_x, ...
-                   obj.data.direction_y, ...
-                   obj.data.direction_z];
+          time = double(obj.Data.time)/1e3; % FIXME - put time scaler in metadata, call it here to ensure proper conversion to seconds
+          eyeUV = [obj.Data.direction_x, ...
+                   obj.Data.direction_y, ...
+                   obj.Data.direction_z];
           [StartTime, StopTime] = detectGazeShifts(eyeUV, time, cfg);
 
           % Construct an event table to store saccade start and stop times
@@ -55,8 +54,9 @@ classdef GazeData < TimeSeries
           
           % Add gaze_shift_event to GazeData.event or create GazeData.event
           % if it doesn't exist
-          obj.addEvent(gaze_shift_event)
-
+          %obj.addEvent(gaze_shift_event)
+          obj.Event = gaze_shift_event;
       end
+
    end
 end

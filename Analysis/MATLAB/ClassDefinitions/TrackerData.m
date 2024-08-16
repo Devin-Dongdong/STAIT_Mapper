@@ -1,9 +1,8 @@
 %% TrackerData.m
-% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
-% number W911QX21D0004
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
 % Contributors: Mike Nonte 
 
-%%
+%% Class Definition
 classdef TrackerData < TimeSeries
    properties
        Location % FIXME - move location on body to meta - add during wrangling
