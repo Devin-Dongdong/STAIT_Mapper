@@ -1,30 +1,54 @@
 %% GazeData.m
-% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
-% Contributors: Mike Nonte 
+% GazeData is a subclass of TimeSeries for STAIT timeseries data
+% representing gaze of an actor. GazeData inherits the TimeSeries class
+% constructor and requires a path to a location containing a Parquet
+% (.pqt) STAIT time-series file and its associated STAIT metadata JSON
+% (.json) file.
+%
+% GazeData extends the TimeSeries Class to include methods to check for
+% compliance with STAIT Gaze Data formatting requirements and methods
+% specific to the analysis of gaze data, such as the detection of gaze
+% shifts.
+%
+% Example Use:
+%   myGazeData = GazeData.from_file('filepath\filename');
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
+% number W911QX21D0004
+% Contributors: Mike Nonte, Jon Touryan 
 
 %% Class Definition
 classdef GazeData < TimeSeries
-   properties
-       Event
-   end
-   methods
-      function checkData(obj)
+    %% Public Properties
+    % Accessible to this class definition, subclass definitions, user
+   properties (Access = public)
 
+   end
+
+    %% Public Methods
+    % Accessible to this class definition, subclass definitions, user
+   methods (Access = public)
+      function obj = GazeData()
+          % Call Superclass (TimeSeries) class constructor
+          obj = obj@TimeSeries();
+       end
+
+      function check_data(obj)
           requiredFields = {'time','location_x','location_y','location_z', ...
             'direction_x', 'direction_y','direction_z'};
-          actualFields = obj.Data.Properties.VariableNames;
-          idx_hasField = ismember(requiredFields, actualFields);
+          actual_fields = obj.Data.Properties.VariableNames;
+          idx_has_field = ismember(requiredFields, actual_fields);
 
-          if all(idx_hasField)
+          if all(idx_has_field)
               disp('GazeData contains all required fields.')
           else
 
               error(['GazeData is missing the following required fields:', ...
-                  sprintf('\n%s', requiredFields{~idx_hasField})])
+                  sprintf('\n%s', requiredFields{~idx_has_field})])
           end
       end
 
-      function gaze_shift_event = detectGazeShifts(obj, cfg)
+      function gaze_shift_event = detect_gaze_shifts(obj, cfg)
           % Determine if cfg was specified, set default values if not
           if nargin < 2
             cfg.minEventDuration = 0.05;
@@ -37,26 +61,35 @@ classdef GazeData < TimeSeries
           end
 
           % Validate Gaze Data
-          obj.checkData
+          obj.check_data
 
           % Run detectGazeShifts
           time = double(obj.Data.time)/1e3; % FIXME - put time scaler in metadata, call it here to ensure proper conversion to seconds
-          eyeUV = [obj.Data.direction_x, ...
-                   obj.Data.direction_y, ...
-                   obj.Data.direction_z];
-          [StartTime, StopTime] = detectGazeShifts(eyeUV, time, cfg);
+          eye_unit_vector = [obj.Data.direction_x, ...
+                           obj.Data.direction_y, ...
+                           obj.Data.direction_z];
+
+          [start_time, stop_time] = detectGazeShifts(eye_unit_vector, time, cfg);
 
           % Construct an event table to store saccade start and stop times
-          nRow = length(StartTime);
-          Type = repmat({'Saccade'}, nRow,1);
-          gaze_shift_event = table(Type, StartTime, StopTime);
-          % gaze_shift_event = EventTable(Type, StartTime, StopTime);
-          
-          % Add gaze_shift_event to GazeData.event or create GazeData.event
-          % if it doesn't exist
-          %obj.addEvent(gaze_shift_event)
-          obj.Event = gaze_shift_event;
+          n_row = length(start_time);
+          type = repmat({'Saccade'}, n_row,1);
+          gaze_shift_event = table(type, start_time, stop_time);
+
       end
 
+   end
+
+  methods (Access = public, Static = true)
+        function obj = read_stait(fpath)
+            % FIXME - This implementation allows for loading new TimeSeries
+            % from a loaded TimeSeries. This is an unintended use of
+            % .from_file and should not be allowed. 
+            
+            % Intialize object: read both Parquet and JSON data files
+            obj = GazeData();
+            obj.read_data([fpath, '.pqt']);
+            obj.read_meta([fpath, '.json']);
+        end
    end
 end

@@ -8,39 +8,56 @@ clear
 clc
 
 %% Set Paths
-% Note: assume all STAIT\Analysis\MATLAB\. folders, including ClassDefinitions and ExampleData are in PATH
-%rootpath = 'C:\Users\mnonte\Documents\MATLAB\tools\STAIT\';
-fname_gaze = 'level01_gazeData_comb';
+% Set path the STAIT Analysis
+path_stait = '';
 
-%% Load Data and Create Instances of HeadData and GazeData
-tic
-gazeData = GazeData(fname_gaze);
-toc
+% Add STAIT Analysis and its subfolders to the MATLAB path. This will allow
+% MATLAB to use all STAIT Analysis code.
+addpath(genpath(path_stait))
+
+path_level01 = '';
+
+fname_gaze =  [path_level01, 'gazeData_main'];
+
+%% Load Data
+gazeData = GazeData.read_stait(fname_gaze);
 
 %% Check Data Against Requirements
-gazeData.checkData
+gazeData.check_data
 
 %% Detect Gaze Events
-gaze_shift_event = gazeData.detectGazeShifts;
+gaze_shift_event = gazeData.detect_gaze_shifts;
 
 %% Visualize
-time = double(gazeData.Data.time)/1e3;
-gazeUV = [gazeData.Data.direction_x, ...
-          gazeData.Data.direction_y, ...
-          gazeData.Data.direction_z];
-gazeVel = [zeros(1,3); diff(gazeUV)./diff(time)];
+col_names = gazeData.Data.Properties.VariableNames;
+col_keep = {'time', 'direction_x', 'direction_y', 'direction_z'};
+col_drop = col_names(~ismember(col_names, col_keep));
 
-M = NaN(size(gazeVel,1),1);
+gaze_vel = gazeData.drop(col_drop) ...
+                   .resample(200) ...
+                   .derivative();
 
-for i = 1:length(M)
-    M(i) = norm(gazeVel(i,:));
-end
+time = double(gaze_vel.Data.time)/gaze_vel.Metadata.SampleRate;
+M = direction_magnitude(gaze_vel);
 
 figure
 plot(time, M, 'k')
 hold on
-xline(gazeData.Event.StartTime, 'g--')
-xline(gazeData.Event.StopTime, 'r--')
+xline(gaze_shift_event.start_time, 'g--')
+xline(gaze_shift_event.stop_time, 'r--')
 xlim([0 30])
 xlabel('Time (sec)')
 ylabel('Velocity (norm)')
+
+%% Custom processing functions
+function M = direction_magnitude(ts)
+    gaze_unit_vector = [ts.Data.direction_x, ...
+          ts.Data.direction_y, ...
+          ts.Data.direction_z];
+
+    M = NaN(size(gaze_unit_vector,1),1);
+    
+    for i = 1:length(M)
+        M(i) = norm(gaze_unit_vector(i,:));
+    end
+end
