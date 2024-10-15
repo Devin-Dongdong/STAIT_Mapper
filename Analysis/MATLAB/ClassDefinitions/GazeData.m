@@ -28,9 +28,9 @@ classdef GazeData < TimeSeries
     %% Public Methods
     % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-      function obj = GazeData()
+       function obj = GazeData(varargin)
           % Call Superclass (TimeSeries) class constructor
-          obj = obj@TimeSeries();
+          obj = obj@TimeSeries(varargin{:});
        end
 
       function check_data(obj)
@@ -82,14 +82,12 @@ classdef GazeData < TimeSeries
 
   methods (Access = public, Static = true)
         function obj = read_stait(fpath)
-            % FIXME - This implementation allows for loading new TimeSeries
-            % from a loaded TimeSeries. This is an unintended use of
-            % .from_file and should not be allowed. 
-            
             % Intialize object: read both Parquet and JSON data files
-            obj = GazeData();
-            obj.read_data([fpath, '.pqt']);
-            obj.read_meta([fpath, '.json']);
+            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
+            Metadata = TimeSeries.read_json([fpath, '.json']);
+            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
+
+            obj = GazeData(Data, Metadata, nan, IsMissing, DataAttributes, nan);
         end
    end
 end

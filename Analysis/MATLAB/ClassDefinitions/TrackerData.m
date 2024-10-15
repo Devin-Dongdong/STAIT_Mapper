@@ -20,8 +20,7 @@ classdef TrackerData < TimeSeries
    %% Public Properties
    % Accessible to this class definition, subclass definitions, user
    properties (Access = public)
-       % Call Superclass (TimeSeries) class constructor
-       obj = obj@TimeSeries();
+       
    end
    
    %%
@@ -47,7 +46,7 @@ classdef TrackerData < TimeSeries
           % Call Superclass (TimeSeries) class constructor
           obj = obj@TimeSeries(varargin{:});
        
-      end
+        end
 
       function check_data(obj)
           required_fields = {'time', 'location_x','location_y','location_z','forward_x','forward_y','forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z'};
