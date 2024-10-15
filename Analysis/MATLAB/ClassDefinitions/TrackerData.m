@@ -9,7 +9,7 @@
 % compliance with STAIT Gaze Data formatting requirements.
 %
 % Example Use:
-%   myTrackerData = TrackerData.from_file('filepath\filename');
+%   myTrackerData = TrackerData.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
@@ -20,28 +20,32 @@ classdef TrackerData < TimeSeries
    %% Public Properties
    % Accessible to this class definition, subclass definitions, user
    properties (Access = public)
+       % Call Superclass (TimeSeries) class constructor
+       obj = obj@TimeSeries();
    end
    
    %%
    methods (Access = public, Static = true)
-        function obj = read_stait(fpath)
+       function obj = read_stait(fpath)
             % FIXME - This implementation allows for loading new TimeSeries
             % from a loaded TimeSeries. This is an unintended use of
             % .from_file and should not be allowed. 
-            
+
             % Intialize object: read both Parquet and JSON data files
-            obj = TrackerData();
-            obj.read_data([fpath, '.pqt']);
-            obj.read_meta([fpath, '.json']);
+            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
+            Metadata = TimeSeries.read_json([fpath, '.json']);
+            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
+
+            obj = TrackerData(Data, Metadata, nan, IsMissing, DataAttributes, nan);
         end
    end
 
    %% Public Methods
    % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-      function obj = TrackerData()
+       function obj = TrackerData(varargin)
           % Call Superclass (TimeSeries) class constructor
-          obj = obj@TimeSeries();
+          obj = obj@TimeSeries(varargin{:});
        
       end
 

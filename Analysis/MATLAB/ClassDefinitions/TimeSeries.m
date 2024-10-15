@@ -3,7 +3,7 @@
 % assumes filename provided has both a Parquet
 % (.pqt) and JSON (.json) component
 %
-%   myData = TimeSeries.from_file('filepath\filname');
+%   myData = TimeSeries.read_stait('filepath\filname');
 %
 %   See also GazeData, TrackerData 
 %
@@ -21,60 +21,7 @@ classdef TimeSeries < matlab.mixin.Copyable
         IsAnomalous
         IsMissing
         DataAttributes
-    end
-
-    %% Protected Methods
-    % Accessible to this class definition, subclass definitions
-    % These methods call other obj methods or alter obj properties and
-    % require and obj argument
-    methods (Access = protected)        
-        function read_data(obj, fpath)
-            % Read Parquet data into obj.Data table
-            obj.Data = parquetread(fpath);
-
-            obj.set_column_order;
-            obj.detect_missing_data;
-        end
-        
-        function set_column_order(obj)
-            col_names = obj.Data.Properties.VariableNames;
-            if ~ismember(col_names, 'time')
-                error('time column is missing')
-            end
-        
-            idx_time = find(strcmp(col_names, 'time'));
-            if idx_time ~= 0
-                obj.Data = movevars(obj.Data, 'time', 'Before', col_names{1});
-            end            
-            
-        end
-
-        function read_meta(obj,fpath)
-            %  Read JSON data into obj.Metadata structure            
-            obj.Metadata = obj.read_json(fpath);
-        end
-
-        function detect_missing_data(obj)
-            % Detect if obj.Data has .is_missing_ columns
-            column_names = obj.Data.Properties.VariableNames;
-            idx_is_missing = find(contains(column_names, 'is_missing_'));
-
-            % TODO - Detect if any columns contain null values, append to
-            % .is_missing_ if it exists, if not creat new IsMissing column
-            if ~isempty(idx_is_missing)
-                % column_names_missing = column_names(idx_is_missing);
-                % column_names_missing = strrep('is_missing_', '');
-                
-                % Copy .is_missing_ columns of Data into IsMissing
-                obj.IsMissing = obj.Data(:,idx_is_missing);
-                column_names_missing = obj.IsMissing.Properties.VariableNames;
-                column_names_missing = strrep(column_names_missing, 'is_missing_', '');
-                obj.IsMissing.Properties.VariableNames = column_names_missing;
-                
-                % Remove .is_missing_ columns from obj.Data
-                obj.Data(:, idx_is_missing) = [];
-            end
-        end
+        History
     end
 
     %% Protected Static Methods
@@ -88,7 +35,87 @@ classdef TimeSeries < matlab.mixin.Copyable
             str = char(raw');
             fclose(fid);
             json_data = jsondecode(str);
-        end        
+        end 
+        
+        function [Metadata, DataAttributes] = split_meta_attributes(Metadata)
+            % FIXME - enforce checks on attributes, column names
+            if isfield(Metadata, 'DataAttributes')
+                DataAttributes = Metadata.DataAttributes;
+                col_names = fields(DataAttributes);
+                row_names = fields(DataAttributes.time);
+                n_col = length(col_names);
+                n_row = length(row_names);
+
+                data = cell(n_row, n_col);
+
+                for idx_row = 1:n_row
+                    for idx_col = 1:n_col
+                        data{idx_row, idx_col} = DataAttributes.(col_names{idx_col}).(row_names{idx_row});
+                    end
+                end
+
+                DataAttributes = cell2table(data, 'VariableNames', col_names, 'RowNames', row_names);
+                Metadata = rmfield(Metadata, 'DataAttributes');
+            else
+                DataAttributes = nan;
+            end
+            
+        end
+
+        function [Data, IsMissing] = read_data(fpath)
+            % Read Parquet data into obj.Data table
+            Data = parquetread(fpath);
+
+            Data = TimeSeries.set_column_order(Data);
+            [Data, IsMissing] = TimeSeries.split_data_ismissing(Data);
+        end
+        
+        function Data = set_column_order(Data)
+            col_names = Data.Properties.VariableNames;
+            if ~ismember(col_names, 'time')
+                error('time column is missing')
+            end
+        
+            idx_time = find(strcmp(col_names, 'time'));
+            if idx_time ~= 0
+                Data = movevars(Data, 'time', 'Before', col_names{1});
+            end            
+            
+        end
+
+        function [Data, IsMissing] = split_data_ismissing(Data)
+            % Detect if obj.Data has .is_missing_ columns
+            column_names = Data.Properties.VariableNames;
+            idx_is_missing = find(contains(column_names, 'is_missing_'));
+
+            % TODO - Detect if any columns contain null values, append to
+            % .is_missing_ if it exists, if not creat new IsMissing column
+            if ~isempty(idx_is_missing)
+                % Copy .is_missing_ columns of Data into IsMissing
+                IsMissing = Data(:,idx_is_missing);
+                column_names_missing = IsMissing.Properties.VariableNames;
+                column_names_missing = strrep(column_names_missing, 'is_missing_', '');
+                IsMissing.Properties.VariableNames = column_names_missing;
+
+                % Remove .is_missing_ columns from Data
+                Data(:, idx_is_missing) = [];
+            else
+                IsMissing = nan;
+            end
+        end
+    end
+
+    %% Protected Methods
+    methods (Access = protected)
+        function update_History(obj)
+            workspace_names = {dbstack().name};
+
+            if ~iscell(obj.History)
+                obj.History = {workspace_names{2}};
+            else
+                obj.History = [obj.History; workspace_names(2)];
+            end
+        end
     end
 
     %% Public Static Methods
@@ -99,10 +126,11 @@ classdef TimeSeries < matlab.mixin.Copyable
             % .from_file and should not be allowed. 
 
             % Intialize object: read both Parquet and JSON data files
-            obj = TimeSeries();
-            obj.read_data([fpath, '.pqt']);
-            obj.read_meta([fpath, '.json']);
+            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
+            Metadata = TimeSeries.read_json([fpath, '.json']);
+            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
 
+            obj = TimeSeries(Data, Metadata, nan, IsMissing, DataAttributes, nan);
         end
     end
 
@@ -110,12 +138,15 @@ classdef TimeSeries < matlab.mixin.Copyable
     % Accessible to this class definition, subclass definitions, user
     methods (Access = public)
         % Class contstructor
-        function obj = TimeSeries()
-            obj.Data = nan;
-            obj.Metadata = nan;
-            obj.IsAnomalous = nan;
-            obj.IsMissing = nan;
-            obj.DataAttributes = nan; 
+        function obj = TimeSeries(Data, Metadata, IsAnomalous, IsMissing, DataAttributes, History)
+            % FIXME - assert types
+            obj.Data = Data;
+            obj.Metadata = Metadata;
+            obj.IsAnomalous = IsAnomalous;
+            obj.IsMissing = IsMissing;
+            obj.DataAttributes = DataAttributes; 
+            obj.History = History;
+
         end
         
         % Remove columns
@@ -127,6 +158,8 @@ classdef TimeSeries < matlab.mixin.Copyable
             
             idx_col_not_found = ~ismember(col_names, current_col_names);
             assert(~any(idx_col_not_found), 'Could not find one or more of col_names in .Data')
+
+            ts.update_History();
 
             idx_current = ismember(current_col_names, col_names);
             ts.Data(:,idx_current) = [];
@@ -152,7 +185,8 @@ classdef TimeSeries < matlab.mixin.Copyable
         % Time Derivative
         function ts = derivative(obj)
             ts = copy(obj);
-
+            ts.update_History();
+            
             col_names = ts.Data.Properties.VariableNames;
             col_names = col_names(~strcmp('time', col_names));
             n_col = length(col_names);
@@ -172,6 +206,7 @@ classdef TimeSeries < matlab.mixin.Copyable
         function ts = resample(obj, new_rate)
             assert(isnumeric(new_rate), 'new_rate must be numeric')
             ts = copy(obj);
+            ts.update_History();
 
             col_names = ts.Data.Properties.VariableNames;
             col_names = col_names(~strcmp('time', col_names));

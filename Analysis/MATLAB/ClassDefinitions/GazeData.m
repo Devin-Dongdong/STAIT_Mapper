@@ -11,7 +11,7 @@
 % shifts.
 %
 % Example Use:
-%   myGazeData = GazeData.from_file('filepath\filename');
+%   myGazeData = GazeData.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
