@@ -17,36 +17,28 @@
 
 %% Class Definition
 classdef TrackerData < TimeSeries
-   %% Public Properties
-   % Accessible to this class definition, subclass definitions, user
-   properties (Access = public)
-       
-   end
-   
-   %%
+
+   %% Public Static Methods
    methods (Access = public, Static = true)
-       function obj = read_stait(fpath)
-            % FIXME - This implementation allows for loading new TimeSeries
-            % from a loaded TimeSeries. This is an unintended use of
-            % .from_file and should not be allowed. 
+       % Create new TrackerData instance from data in split .pqt and .json
+       % files
+       function ts = read_stait(fpath)
 
-            % Intialize object: read both Parquet and JSON data files
-            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
-            Metadata = TimeSeries.read_json([fpath, '.json']);
-            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
-
-            obj = TrackerData(Data, Metadata, nan, IsMissing, DataAttributes, nan);
+           % Create a new TimeSeriesBuilder from file, build TrackerData
+           % from it
+            ts = TimeSeriesBuilder.read_stait(fpath) ...
+                                  .build(@TrackerData);
         end
    end
 
    %% Public Methods
    % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
+       % Class Constructor
        function obj = TrackerData(varargin)
           % Call Superclass (TimeSeries) class constructor
-          obj = obj@TimeSeries(varargin{:});
-       
-        end
+          obj = obj@TimeSeries(varargin{:});      
+       end
 
       function check_data(obj)
           required_fields = {'time', 'location_x','location_y','location_z','forward_x','forward_y','forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z'};

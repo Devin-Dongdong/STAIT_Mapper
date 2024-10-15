@@ -24,89 +24,9 @@ classdef TimeSeries < matlab.mixin.Copyable
         History
     end
 
-    %% Protected Static Methods
-    % Accessible to this class definition, subclass definitions
-    % These methods do not require obj and do not receive obj as an
-    % argument when called
-    methods (Access = protected, Static = true)
-        function json_data = read_json(fpath)
-            fid = fopen(fpath);
-            raw = fread(fid,inf);
-            str = char(raw');
-            fclose(fid);
-            json_data = jsondecode(str);
-        end 
-        
-        function [Metadata, DataAttributes] = split_meta_attributes(Metadata)
-            % FIXME - enforce checks on attributes, column names
-            if isfield(Metadata, 'DataAttributes')
-                DataAttributes = Metadata.DataAttributes;
-                col_names = fields(DataAttributes);
-                row_names = fields(DataAttributes.time);
-                n_col = length(col_names);
-                n_row = length(row_names);
-
-                data = cell(n_row, n_col);
-
-                for idx_row = 1:n_row
-                    for idx_col = 1:n_col
-                        data{idx_row, idx_col} = DataAttributes.(col_names{idx_col}).(row_names{idx_row});
-                    end
-                end
-
-                DataAttributes = cell2table(data, 'VariableNames', col_names, 'RowNames', row_names);
-                Metadata = rmfield(Metadata, 'DataAttributes');
-            else
-                DataAttributes = nan;
-            end
-            
-        end
-
-        function [Data, IsMissing] = read_data(fpath)
-            % Read Parquet data into obj.Data table
-            Data = parquetread(fpath);
-
-            Data = TimeSeries.set_column_order(Data);
-            [Data, IsMissing] = TimeSeries.split_data_ismissing(Data);
-        end
-        
-        function Data = set_column_order(Data)
-            col_names = Data.Properties.VariableNames;
-            if ~ismember(col_names, 'time')
-                error('time column is missing')
-            end
-        
-            idx_time = find(strcmp(col_names, 'time'));
-            if idx_time ~= 0
-                Data = movevars(Data, 'time', 'Before', col_names{1});
-            end            
-            
-        end
-
-        function [Data, IsMissing] = split_data_ismissing(Data)
-            % Detect if obj.Data has .is_missing_ columns
-            column_names = Data.Properties.VariableNames;
-            idx_is_missing = find(contains(column_names, 'is_missing_'));
-
-            % TODO - Detect if any columns contain null values, append to
-            % .is_missing_ if it exists, if not creat new IsMissing column
-            if ~isempty(idx_is_missing)
-                % Copy .is_missing_ columns of Data into IsMissing
-                IsMissing = Data(:,idx_is_missing);
-                column_names_missing = IsMissing.Properties.VariableNames;
-                column_names_missing = strrep(column_names_missing, 'is_missing_', '');
-                IsMissing.Properties.VariableNames = column_names_missing;
-
-                % Remove .is_missing_ columns from Data
-                Data(:, idx_is_missing) = [];
-            else
-                IsMissing = nan;
-            end
-        end
-    end
-
     %% Protected Methods
     methods (Access = protected)
+
         function update_History(obj)
             workspace_names = {dbstack().name};
 
@@ -116,28 +36,25 @@ classdef TimeSeries < matlab.mixin.Copyable
                 obj.History = [obj.History; workspace_names(2)];
             end
         end
+
     end
 
     %% Public Static Methods
     methods (Access = public, Static = true)
-        function obj = read_stait(fpath)
-            % FIXME - This implementation allows for loading new TimeSeries
-            % from a loaded TimeSeries. This is an unintended use of
-            % .from_file and should not be allowed. 
+        function ts = read_stait(fpath)
+            % TODO - prevent reading new TimeSeries after one has been
+            % loaded
 
-            % Intialize object: read both Parquet and JSON data files
-            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
-            Metadata = TimeSeries.read_json([fpath, '.json']);
-            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
-
-            obj = TimeSeries(Data, Metadata, nan, IsMissing, DataAttributes, nan);
+            % Create a TimeSeriesBuilder from file, build TimeSeries
+            ts = TimeSeriesBuilder.read_stait(fpath) ...
+                                  .build(@TimeSeries);
         end
+
     end
 
     %% Public Methods
     % Accessible to this class definition, subclass definitions, user
     methods (Access = public)
-        % Class contstructor
         function obj = TimeSeries(Data, Metadata, IsAnomalous, IsMissing, DataAttributes, History)
             % FIXME - assert types
             obj.Data = Data;
@@ -148,7 +65,6 @@ classdef TimeSeries < matlab.mixin.Copyable
             obj.History = History;
 
         end
-        
         % Remove columns
         function ts = drop(obj, col_names)
             assert(iscellstr(col_names), 'col_names must be a cell array of strings')
@@ -216,7 +132,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             [new_data, new_time] = resample(data, time, new_rate);
         
             % Resample .IsMissing
-            if ~isempty(ts.IsMissing)
+            if ~isnan(ts.IsMissing)
                 is_missing = double(ts.IsMissing{:,:}); % Convert to double to use interp1
                 new_is_missing = logical(interp1(time, is_missing, new_time, 'nearest'));
                 ts.IsMissing = array2table(new_is_missing, 'VariableNames', ts.IsMissing.Properties.VariableNames); 
@@ -228,7 +144,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             ts.Metadata.SampleRate = new_rate;
         
             % Replace missing values with NaN
-            if ~isempty(ts.IsMissing)
+            if ~isnan(ts.IsMissing)
                 ts = mask_missing(ts);
             end
         end

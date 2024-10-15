@@ -24,15 +24,26 @@ classdef GazeData < TimeSeries
    properties (Access = public)
 
    end
+   %% Protected Methods
+   methods (Access = protected)
+       
+   end
 
+   %% Public Static Methods
+     methods (Access = public, Static = true)
+         function ts = read_stait(fpath)
+            ts = TimeSeriesBuilder.read_stait(fpath) ...
+                                  .build(@GazeData);
+        end
+   end
     %% Public Methods
     % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-       function obj = GazeData(varargin)
+      function obj = GazeData(varargin)
           % Call Superclass (TimeSeries) class constructor
           obj = obj@TimeSeries(varargin{:});
-       end
-
+      end
+      
       function check_data(obj)
           requiredFields = {'time','location_x','location_y','location_z', ...
             'direction_x', 'direction_y','direction_z'};
@@ -80,14 +91,4 @@ classdef GazeData < TimeSeries
 
    end
 
-  methods (Access = public, Static = true)
-        function obj = read_stait(fpath)
-            % Intialize object: read both Parquet and JSON data files
-            [Data, IsMissing] = TimeSeries.read_data([fpath, '.pqt']);
-            Metadata = TimeSeries.read_json([fpath, '.json']);
-            [Metadata, DataAttributes] = TimeSeries.split_meta_attributes(Metadata);
-
-            obj = GazeData(Data, Metadata, nan, IsMissing, DataAttributes, nan);
-        end
-   end
 end
