@@ -13,7 +13,7 @@
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
-% Contributors: Mike Nonte, Jon Touryan 
+% Contributors: Mike Nonte, Jon Touryan, Robert Smith
 
 %% Class Definition
 classdef TrackerData < TimeSeries

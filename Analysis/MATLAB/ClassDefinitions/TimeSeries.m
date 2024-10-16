@@ -9,7 +9,7 @@
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
-% Contributors: Mike Nonte, Jon Touryan
+% Contributors: Mike Nonte, Jon Touryan, Robert Smith
 
 %% Class Definition
 classdef TimeSeries < matlab.mixin.Copyable
@@ -89,7 +89,7 @@ classdef TimeSeries < matlab.mixin.Copyable
 
         end
 
-        % Pipe to apply generic function
+        % Pipe to apply user-defined function
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
             ts = copy(obj);
@@ -107,15 +107,55 @@ classdef TimeSeries < matlab.mixin.Copyable
             col_names = col_names(~strcmp('time', col_names));
             n_col = length(col_names);
 
-            % FIXME - it may be preferable to pad the beginning of the data
-            % with nan rather than zero. This would require updating
-            % .IsMissing as well
+            % Create a copy of data for processing and DataAttributes for
+            % updating information
             data = ts.Data{:,col_names};
-            data = [zeros(1,n_col); diff(data) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
-        
-            ts.Data{:,col_names} = data;
 
-            % FIXME - update units in DataAttributes
+            
+            % FIXME - Handle case where DataAttributes missing or Manifold
+            % missing - default to lininterp OR throw error
+            assert(istable(ts.DataAttributes), 'DataAttributes is missing. Cannot compute derivative without Manifold.');
+            assert(any(ismember(ts.DataAttributes.Properties.RowNames, 'Manifold')), 'Manifold is missing from DataAttributes. Cannot compute derivative.')
+            data_attributes = ts.DataAttributes(:,col_names);
+
+            for idx_col = 1:length(col_names)
+                this_col = col_names{idx_col};
+                % Determine manifold of data in this column
+                manifold = data_attributes{'Manifold', this_col}{1}; % FIXME - check DataAttributes importer to avoid unnecessary cell arrays
+                
+                switch manifold
+                    case 'linear'
+                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+
+                    case 'circular'
+                        domain = data_attributes{'Domain', this_col}{1};
+                        tol = range(domain)/2;
+
+                        data(:, idx_col) = unwrap(data(:, idx_col), tol);
+                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+                        
+                        % Update manifold to linear - FIXME - check if this
+                        % is always true of time derivative of circular
+                        % data
+                        data_attributes{'Manifold', this_col} = {'linear'};
+                        data_attributes{'Domain', this_col} = {[-inf inf]};
+
+                    case 'spherical'
+                        warning(sprintf('Derivative of spherical data not currently supported. Skipping processing of %s', this_col))
+                        continue
+
+                    otherwise
+                        warning(sprintf('Manifold type: %s not recognized. Skipping processing of %s', manifold, this_col));
+                        continue
+                end
+                
+                % Update Units
+                data_attributes{'Units', this_col} = {[data_attributes{'Units', this_col}{1}, '/s']};
+
+            end
+
+            ts.Data{:,col_names} = data;
+            ts.DataAttributes(:, col_names) = data_attributes;
         end
 
         % Resample
@@ -132,7 +172,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             [new_data, new_time] = resample(data, time, new_rate);
         
             % Resample .IsMissing
-            if ~isnan(ts.IsMissing)
+            if istable(ts.IsMissing)
                 is_missing = double(ts.IsMissing{:,:}); % Convert to double to use interp1
                 new_is_missing = logical(interp1(time, is_missing, new_time, 'nearest'));
                 ts.IsMissing = array2table(new_is_missing, 'VariableNames', ts.IsMissing.Properties.VariableNames); 
@@ -144,14 +184,13 @@ classdef TimeSeries < matlab.mixin.Copyable
             ts.Metadata.SampleRate = new_rate;
         
             % Replace missing values with NaN
-            if ~isnan(ts.IsMissing)
+            if istable(ts.IsMissing)
                 ts = mask_missing(ts);
             end
         end
 
         % Mask Missing Data with NaN
         function ts = mask_missing(obj)
-            assert(~isempty(obj.IsMissing), 'No .IsMissing data available.')
             ts = copy(obj);
             
             col_names = ts.IsMissing.Properties.VariableNames;
