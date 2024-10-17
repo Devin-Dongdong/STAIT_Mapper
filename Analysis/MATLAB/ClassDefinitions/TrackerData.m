@@ -13,7 +13,7 @@
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
-% Contributors: Mike Nonte, Jon Touryan, Robert Smith
+% Contributors: Mike Nonte, Jon Touryan, Robert Smith, Thomas Dang
 
 %% Class Definition
 classdef TrackerData < TimeSeries
@@ -50,6 +50,24 @@ classdef TrackerData < TimeSeries
               error(['HeadData is missing the following required fields:', ...
                   sprintf('\n%s', required_fields{~idx_has_field})])
           end
+      end
+     
+      function add_quat(obj)
+
+          struct.quat_w = sqrt(1 + obj.Data.forward_x + obj.Data.left_y +  obj.Data.up_z) ./ 2;
+          struct.quat_x = (obj.Data.up_y - obj.Data.left_z) ./ (4*struct.quat_w);
+          struct.quat_y = (obj.Data.forward_z - obj.Data.up_x) ./ (4*struct.quat_w);
+          struct.quat_z = (obj.Data.left_x - obj.Data.forward_y) ./ (4*struct.quat_w);
+
+          % create output table
+          quat_table = struct2table(struct);
+
+          % horizontally concatenate quats
+          obj.Data = [obj.Data, quat_table];
+
+          % Modify Object Properties
+          missing_table = array2table(repmat(obj.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
+          obj.IsMissing = [obj.IsMissing, missing_table];
       end
    end
 end
