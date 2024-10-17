@@ -52,22 +52,24 @@ classdef TrackerData < TimeSeries
           end
       end
      
-      function add_quat(obj)
-
-          struct.quat_w = sqrt(1 + obj.Data.forward_x + obj.Data.left_y +  obj.Data.up_z) ./ 2;
-          struct.quat_x = (obj.Data.up_y - obj.Data.left_z) ./ (4*struct.quat_w);
-          struct.quat_y = (obj.Data.forward_z - obj.Data.up_x) ./ (4*struct.quat_w);
-          struct.quat_z = (obj.Data.left_x - obj.Data.forward_y) ./ (4*struct.quat_w);
+      function ts = add_quat(obj)
+          
+          ts = copy(obj);
+          
+          struct.quat_w = sqrt(1 + ts.Data.forward_x + ts.Data.left_y +  ts.Data.up_z) ./ 2;
+          struct.quat_x = (ts.Data.up_y - ts.Data.left_z) ./ (4*struct.quat_w);
+          struct.quat_y = (ts.Data.forward_z - ts.Data.up_x) ./ (4*struct.quat_w);
+          struct.quat_z = (ts.Data.left_x - ts.Data.forward_y) ./ (4*struct.quat_w);
 
           % create output table
           quat_table = struct2table(struct);
 
           % horizontally concatenate quats
-          obj.Data = [obj.Data, quat_table];
+          ts.Data = [ts.Data, quat_table];
 
           % Modify Object Properties
-          missing_table = array2table(repmat(obj.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
-          obj.IsMissing = [obj.IsMissing, missing_table];
+          missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
+          ts.IsMissing = [ts.IsMissing, missing_table];
       end
    end
 end
