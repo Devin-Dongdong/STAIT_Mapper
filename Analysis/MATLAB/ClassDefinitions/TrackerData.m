@@ -71,10 +71,5 @@ classdef TrackerData < TimeSeries
           missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
           ts.IsMissing = [ts.IsMissing, missing_table];
       end
-
-      function ts = add_euler_angles(obj)
-          ts = copy(obj);
-      end
-      
    end
 end
