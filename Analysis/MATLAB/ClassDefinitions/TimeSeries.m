@@ -24,6 +24,15 @@ classdef TimeSeries < matlab.mixin.Copyable
         History
     end
 
+    %% Protected Static Methods
+    methods (Access = protected, Static = true)
+       function write_json(data, fpath)
+            fid = fopen([fpath, '.json'], 'w');
+            data_encoded = jsonencode(data);
+            fprintf(fid, '%s', data_encoded);
+            fclose(fid);            
+       end
+    end
     %% Protected Methods
     methods (Access = protected)
 
@@ -36,7 +45,6 @@ classdef TimeSeries < matlab.mixin.Copyable
                 obj.History = [obj.History; workspace_names(2)];
             end
         end
-
     end
 
     %% Public Static Methods
@@ -65,6 +73,43 @@ classdef TimeSeries < matlab.mixin.Copyable
             obj.History = History;
 
         end
+        
+        % Write data to split pqt and json files
+       function write_stait(obj, fpath)
+           ts = copy(obj);
+           % Copy Metadata into new struct
+           Metadata = ts.Metadata;
+           % Metadata.DataAttributes = table2struct(ts.DataAttributes);
+           Metadata.DataAttributes = table2struct(ts.DataAttributes);
+           % Metadata.DataAttributes = jsonencode(ts.DataAttributes);
+           % Metadata.History = ts.History;
+
+           % Write Metadata to .json
+           TimeSeries.write_json(Metadata, fpath);
+
+           % Create a copy of Data table
+           Data = ts.Data;
+
+           % Append IsMissing if it exists
+           if istable(ts.IsMissing)
+               IsMissing = ts.IsMissing;
+               col_names = IsMissing.Properties.VariableNames;
+               col_names = strcat('is_missing_', col_names);
+               IsMissing.Properties.VariableNames = col_names;
+               Data = [Data, IsMissing];
+           end
+
+           % Append IsAnomalous if it exists
+           if istable(ts.IsAnomalous)
+               Data = [Data, ts.IsAnomalous];
+           end
+
+            % Write Data to parquet file
+            parquetwrite([fpath, '.pqt'], Data);
+
+
+       end
+        
         % Remove columns
         function ts = drop(obj, col_names)
             assert(iscellstr(col_names), 'col_names must be a cell array of strings')
