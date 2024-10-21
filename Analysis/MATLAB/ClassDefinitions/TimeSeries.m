@@ -79,9 +79,18 @@ classdef TimeSeries < matlab.mixin.Copyable
            ts = copy(obj);
            % Copy Metadata into new struct
            Metadata = ts.Metadata;
-           % Metadata.DataAttributes = table2struct(ts.DataAttributes);
-           Metadata.DataAttributes = table2struct(ts.DataAttributes);
-           % Metadata.DataAttributes = jsonencode(ts.DataAttributes);
+
+           % Convert DataAttributes to a struct of structs
+           col_names = ts.DataAttributes.Properties.VariableNames;
+           row_names = ts.DataAttributes.Properties.RowNames;
+           DataAttributes = [];
+           for idx_col = 1:length(col_names)
+               DataAttributes.(col_names{idx_col}) = [];
+               for idx_row = 1:length(row_names)
+                   DataAttributes.(col_names{idx_col}).(row_names{idx_row}) = ts.DataAttributes{row_names{idx_row}, col_names{idx_col}}{1};
+               end
+           end
+           Metadata.DataAttributes = DataAttributes;
            % Metadata.History = ts.History;
 
            % Write Metadata to .json
