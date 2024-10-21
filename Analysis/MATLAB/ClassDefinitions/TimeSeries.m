@@ -93,6 +93,7 @@ classdef TimeSeries < matlab.mixin.Copyable
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
             ts = copy(obj);
+            ts.update_History();
             ts = function_handle(ts, varargin{:});
             assert(isa(ts, 'TimeSeries'), 'Pipe functions must return a TimeSeries')
 
