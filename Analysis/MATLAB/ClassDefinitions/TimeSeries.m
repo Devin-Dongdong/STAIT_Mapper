@@ -142,7 +142,8 @@ classdef TimeSeries < matlab.mixin.Copyable
             end
 
         end
-
+        
+        % Keep Columns 
         function ts = keep(obj, col_names)
             assert(iscellstr(col_names), 'col_names must be a cell array of strings')
             ts = copy(obj);
@@ -159,9 +160,9 @@ classdef TimeSeries < matlab.mixin.Copyable
 
             % FIXME - Add check to IsAnomalous as well
             if ~isempty(ts.IsMissing)
-                missing_col_names = ts.IsMissing.Properties.VariableNames;
-                idx_current = ismember(missing_col_names, col_names);
-                ts.IsMissing(:,idx_current) = [];
+                all_col_names = ts.IsMissing.Properties.VariableNames;
+                idx_keep = ismember(all_col_names, col_names);
+                ts.IsMissing(:,~idx_keep) = [];
             end
 
         end
