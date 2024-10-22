@@ -72,26 +72,56 @@ classdef TrackerData < TimeSeries
            ts.IsMissing = [ts.IsMissing, missing_table];
        end
 
-       function ts = add_euler(obj)
+       function ts = add_euler(obj,rot_order)
+
+           if nargin < 2
+               rot_order = 'XYZ'; %default
+           end
            
            ts = copy(obj);
            
            % Extract components of the forward, left, and up vectors
-           f_x = ts.Data.forward_x;  % Forward component (along +X)
-           f_y = ts.Data.forward_y;  % Left component (along +Y)
-           f_z = ts.Data.forward_z;  % Up component (along +Z)
+           forward_x = ts.Data.forward_x;  % Forward component (along +X)
+           forward_y = ts.Data.forward_y;  % Left component (along +Y)
+           forward_z = ts.Data.forward_z;  % Up component (along +Z)
 
-           u_y = ts.Data.up_y;       % Y component of the up vector
-           u_z = ts.Data.up_z;       % Z component of the up vector
+           up_y = ts.Data.up_y;       % Y component of the up vector
+           up_z = ts.Data.up_z;       % Z component of the up vector
 
-           % Compute yaw (rotation around Z-axis, which is "up")
-           yaw = atan2(f_y, f_x);
+           switch rot_order
+               case 'XYZ'
+                   % Roll (X), Pitch (Y), Yaw (Z)
+                   roll = atan2(up_y, up_z); 
+                   pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                   yaw = atan2(forward_y, forward_x);
 
-           % Compute pitch (rotation around Y-axis, which is "left")
-           pitch = atan2(f_z, sqrt(f_x.^2 + f_y.^2));
+               case 'ZYX'
+                   % Yaw (Z), Pitch (Y), Roll (X)
+                    yaw = atan2(forward_y, forward_x);
+                    pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                    roll = atan2(up_y, up_z); 
 
-           % Compute roll (rotation around X-axis, which is "forward")
-           roll = atan2(u_y, u_z);
+               case 'YXZ'
+                   % Pitch (Y), Roll (X), Yaw (Z)
+                   pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                   roll = atan2(up_y, up_z); 
+                   yaw = atan2(forward_y, forward_x);
+
+               case 'XZY'
+                   % Roll(X), Yaw (Z), Pitch (Y)
+                   roll = atan2(up_y,up_z);
+                   yaw = atan2(forward_y, sqrt(forward_x.^2+forward_z.^2));
+                   pitch = atan2 (forward_z,forward_x);
+
+               case 'ZXY'
+                   % Yaw (Z), Roll(X), Pitch (Y)        
+                   yaw = atan2(forward_y,forward_x);
+                   roll = atan2(up_y,up_z);
+                   pitch = atan2 (-forward_z,sqrt(forward_x.^2+forward_z.^2));
+
+               otherwise
+                   error('Rotation order not yet supported.');
+           end
 
            % Convert angles to degrees
            struct.yaw = rad2deg(yaw);
