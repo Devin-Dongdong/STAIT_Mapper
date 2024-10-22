@@ -143,6 +143,29 @@ classdef TimeSeries < matlab.mixin.Copyable
 
         end
 
+        function ts = keep(obj, col_names)
+            assert(iscellstr(col_names), 'col_names must be a cell array of strings')
+            ts = copy(obj);
+            current_col_names = ts.Data.Properties.VariableNames;
+            assert(any(strcmp(col_names, 'time')), 'time must be kept')
+
+            idx_col_found = ismember(col_names, current_col_names);
+            assert(~any(idx_col_found == false), 'Could not find one or more of col_names in .Data')
+
+            ts.update_History();
+
+            idx_current = ismember(current_col_names, col_names);
+            ts.Data(:,~idx_current) = [];
+
+            % FIXME - Add check to IsAnomalous as well
+            if ~isempty(ts.IsMissing)
+                missing_col_names = ts.IsMissing.Properties.VariableNames;
+                idx_current = ismember(missing_col_names, col_names);
+                ts.IsMissing(:,idx_current) = [];
+            end
+
+        end
+        
         % Pipe to apply user-defined function
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
