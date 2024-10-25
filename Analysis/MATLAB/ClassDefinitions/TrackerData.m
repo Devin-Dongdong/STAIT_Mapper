@@ -123,10 +123,17 @@ classdef TrackerData < TimeSeries
                    error('Rotation order not yet supported.');
            end
 
-           % Convert angles to degrees
-           struct.yaw = rad2deg(yaw);
-           struct.pitch = rad2deg(pitch);
-           struct.roll = rad2deg(roll);
+           % Set Column Order per Rotation Order and Convert to Degrees
+           decode = {'X', 'roll';'Y' 'pitch';'Z' 'yaw'};
+           decode_table = cell2table(decode,"VariableNames",{'cartesian','euler'});
+
+           split_rot_order = num2cell(char(rot_order));
+           [~, order_ix] = ismember(split_rot_order, decode_table.cartesian);
+
+           for i = 1:length(order_ix)
+               euler_name = decode_table.euler{order_ix(i)}; % get the corresponding euler name
+               struct.(euler_name) = rad2deg(eval(euler_name)); % convert and store as degrees
+           end
 
            % Convert to table and horizontally concatenate
            euler_table = struct2table(struct);
@@ -135,6 +142,9 @@ classdef TrackerData < TimeSeries
            % Modify Object Properties
            missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(euler_table)),"VariableNames",euler_table.Properties.VariableNames);
            ts.IsMissing = [ts.IsMissing, missing_table];
+
+           ts.Metadata.EulerRotationOrder = rot_order;
+
        end
    end
 end
