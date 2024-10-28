@@ -9,52 +9,142 @@
 % compliance with STAIT Gaze Data formatting requirements.
 %
 % Example Use:
-%   myTrackerData = TrackerData.from_file('filepath\filename');
+%   myTrackerData = TrackerData.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
-% Contributors: Mike Nonte, Jon Touryan 
+% Contributors: Mike Nonte, Jon Touryan, Robert Smith, Thomas Dang
 
 %% Class Definition
 classdef TrackerData < TimeSeries
-   %% Public Properties
-   % Accessible to this class definition, subclass definitions, user
-   properties (Access = public)
-   end
-   
-   %%
+
+   %% Public Static Methods
    methods (Access = public, Static = true)
-        function obj = read_stait(fpath)
-            % FIXME - This implementation allows for loading new TimeSeries
-            % from a loaded TimeSeries. This is an unintended use of
-            % .from_file and should not be allowed. 
-            
-            % Intialize object: read both Parquet and JSON data files
-            obj = TrackerData();
-            obj.read_data([fpath, '.pqt']);
-            obj.read_meta([fpath, '.json']);
+       % Create new TrackerData instance from data in split .pqt and .json
+       % files
+       function ts = read_stait(fpath)
+
+           % Create a new TimeSeriesBuilder from file, build TrackerData
+           % from it
+            ts = TimeSeriesBuilder.read_stait(fpath) ...
+                                  .build(@TrackerData);
         end
    end
 
    %% Public Methods
    % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-      function obj = TrackerData()
-          % Call Superclass (TimeSeries) class constructor
-          obj = obj@TimeSeries();
-       
-      end
+       % Class Constructor
+       function obj = TrackerData(varargin)
+           % Call Superclass (TimeSeries) class constructor
+           obj = obj@TimeSeries(varargin{:});
+       end
 
-      function check_data(obj)
-          required_fields = {'time', 'location_x','location_y','location_z','forward_x','forward_y','forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z'};
-          actual_fields = obj.Data.Properties.VariableNames;
-          idx_has_field = ismember(required_fields, actual_fields);
-          if all(idx_has_field)
-              disp('HeadData contains all required fields.')
-          else
-              error(['HeadData is missing the following required fields:', ...
-                  sprintf('\n%s', required_fields{~idx_has_field})])
-          end
-      end
+       function check_data(obj)
+           required_fields = {'time', 'location_x','location_y','location_z','forward_x','forward_y','forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z'};
+           actual_fields = obj.Data.Properties.VariableNames;
+           idx_has_field = ismember(required_fields, actual_fields);
+           if all(idx_has_field)
+               disp('HeadData contains all required fields.')
+           else
+               error(['HeadData is missing the following required fields:', ...
+                   sprintf('\n%s', required_fields{~idx_has_field})])
+           end
+       end
+
+       function ts = add_quat(obj)
+
+           ts = copy(obj);
+
+           struct.quat_w = sqrt(1 + ts.Data.forward_x + ts.Data.left_y +  ts.Data.up_z) ./ 2;
+           struct.quat_x = (ts.Data.up_y - ts.Data.left_z) ./ (4*struct.quat_w);
+           struct.quat_y = (ts.Data.forward_z - ts.Data.up_x) ./ (4*struct.quat_w);
+           struct.quat_z = (ts.Data.left_x - ts.Data.forward_y) ./ (4*struct.quat_w);
+
+           % create output table
+           quat_table = struct2table(struct);
+
+           % horizontally concatenate quats
+           ts.Data = [ts.Data, quat_table];
+
+           % Modify Object Properties
+           missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
+           ts.IsMissing = [ts.IsMissing, missing_table];
+       end
+
+       function ts = add_euler(obj,rot_order)
+
+           if nargin < 2
+               rot_order = 'XYZ'; %default
+           end
+           
+           ts = copy(obj);
+           
+           % Extract components of the forward, left, and up vectors
+           forward_x = ts.Data.forward_x;  % Forward component (along +X)
+           forward_y = ts.Data.forward_y;  % Left component (along +Y)
+           forward_z = ts.Data.forward_z;  % Up component (along +Z)
+
+           up_y = ts.Data.up_y;       % Y component of the up vector
+           up_z = ts.Data.up_z;       % Z component of the up vector
+
+           switch rot_order
+               case 'XYZ'
+                   % Roll (X), Pitch (Y), Yaw (Z)
+                   roll = atan2(up_y, up_z); 
+                   pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                   yaw = atan2(forward_y, forward_x);
+
+               case 'ZYX'
+                   % Yaw (Z), Pitch (Y), Roll (X)
+                    yaw = atan2(forward_y, forward_x);
+                    pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                    roll = atan2(up_y, up_z); 
+
+               case 'YXZ'
+                   % Pitch (Y), Roll (X), Yaw (Z)
+                   pitch = atan2(forward_z, sqrt(forward_x.^2 + forward_y.^2));
+                   roll = atan2(up_y, up_z); 
+                   yaw = atan2(forward_y, forward_x);
+
+               case 'XZY'
+                   % Roll(X), Yaw (Z), Pitch (Y)
+                   roll = atan2(up_y,up_z);
+                   yaw = atan2(forward_y, sqrt(forward_x.^2+forward_z.^2));
+                   pitch = atan2 (forward_z,forward_x);
+
+               case 'ZXY'
+                   % Yaw (Z), Roll(X), Pitch (Y)        
+                   yaw = atan2(forward_y,forward_x);
+                   roll = atan2(up_y,up_z);
+                   pitch = atan2 (-forward_z,sqrt(forward_x.^2+forward_z.^2));
+
+               otherwise
+                   error('Rotation order not yet supported.');
+           end
+
+           % Set Column Order per Rotation Order and Convert to Degrees
+           decode = {'X', 'roll';'Y' 'pitch';'Z' 'yaw'};
+           decode_table = cell2table(decode,"VariableNames",{'cartesian','euler'});
+
+           split_rot_order = num2cell(char(rot_order));
+           [~, order_ix] = ismember(split_rot_order, decode_table.cartesian);
+
+           for i = 1:length(order_ix)
+               euler_name = decode_table.euler{order_ix(i)}; % get the corresponding euler name
+               struct.(euler_name) = rad2deg(eval(euler_name)); % convert and store as degrees
+           end
+
+           % Convert to table and horizontally concatenate
+           euler_table = struct2table(struct);
+           ts.Data = [ts.Data, euler_table];
+
+           % Modify Object Properties
+           missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(euler_table)),"VariableNames",euler_table.Properties.VariableNames);
+           ts.IsMissing = [ts.IsMissing, missing_table];
+
+           ts.Metadata.EulerRotationOrder = rot_order;
+
+       end
    end
 end
