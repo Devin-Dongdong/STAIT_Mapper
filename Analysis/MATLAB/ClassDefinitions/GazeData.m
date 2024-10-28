@@ -11,7 +11,7 @@
 % shifts.
 %
 % Example Use:
-%   myGazeData = GazeData.from_file('filepath\filename');
+%   myGazeData = GazeData.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
@@ -24,15 +24,26 @@ classdef GazeData < TimeSeries
    properties (Access = public)
 
    end
+   %% Protected Methods
+   methods (Access = protected)
+       
+   end
 
+   %% Public Static Methods
+     methods (Access = public, Static = true)
+         function ts = read_stait(fpath)
+            ts = TimeSeriesBuilder.read_stait(fpath) ...
+                                  .build(@GazeData);
+        end
+   end
     %% Public Methods
     % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-      function obj = GazeData()
+      function obj = GazeData(varargin)
           % Call Superclass (TimeSeries) class constructor
-          obj = obj@TimeSeries();
-       end
-
+          obj = obj@TimeSeries(varargin{:});
+      end
+      
       function check_data(obj)
           requiredFields = {'time','location_x','location_y','location_z', ...
             'direction_x', 'direction_y','direction_z'};
@@ -80,16 +91,4 @@ classdef GazeData < TimeSeries
 
    end
 
-  methods (Access = public, Static = true)
-        function obj = read_stait(fpath)
-            % FIXME - This implementation allows for loading new TimeSeries
-            % from a loaded TimeSeries. This is an unintended use of
-            % .from_file and should not be allowed. 
-            
-            % Intialize object: read both Parquet and JSON data files
-            obj = GazeData();
-            obj.read_data([fpath, '.pqt']);
-            obj.read_meta([fpath, '.json']);
-        end
-   end
 end
