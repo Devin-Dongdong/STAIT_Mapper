@@ -1,7 +1,14 @@
 # Spatio-Temporal Agent Inference Toolkit (STAIT)
 
+Welcome to the Spatio-Temporal Agent Inference Toolkit (STAIT) !
+Head over to the WIKI to learn more. 
+
+
 ## Description
 Toolbox of Python and MATLAB code to import, agregate, and standardize spatio-temporal data from both humans and agents (robots). This workflow is designed to easy represent, visualize, and analyze timeseries (movement) data in three dimension, to include properties and methods for representing the environment (e.g. objects).  
+
+
+
 
 ## Installation
 ````
