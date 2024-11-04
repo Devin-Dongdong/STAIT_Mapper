@@ -121,6 +121,18 @@ classdef TimeSeries < matlab.mixin.Copyable
         
         % Remove columns
         function ts = drop(obj, col_names)
+            % Drop specified columns from time series object
+            %
+            % Example:
+            %    ts = obj.drop(col_names)
+            % Input:
+            %   col_names is a 1xN cell array of strings containing the field names of the columns to be dropped e.g. {'forward_x,'forward_y'}
+            
+            arguments
+                obj
+                col_names (1,:) {mustBeText}
+            end
+
             assert(iscellstr(col_names), 'col_names must be a cell array of strings')
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
@@ -145,6 +157,18 @@ classdef TimeSeries < matlab.mixin.Copyable
         
         % Keep Columns 
         function ts = keep(obj, col_names)
+            % Keep specified columns from time series object
+            %
+            % Example:
+            %    ts = obj.keep(col_names)
+            % Input:
+            %   col_names is a 1xN cell array of strings containing the field names of the columns to be kept e.g. {'forward_x,'forward_y'}
+
+            arguments
+                obj
+                col_names (1,:) {mustBeText}
+            end
+
             assert(iscellstr(col_names), 'col_names must be a cell array of strings')
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
@@ -239,6 +263,18 @@ classdef TimeSeries < matlab.mixin.Copyable
 
         % Resample
         function ts = resample(obj, new_rate)
+            % Resample all columns of time-series to a specified frequency in Hertz 
+            %
+            % Example:
+            %    ts = obj.resample(new_rate) 
+            % Input:
+            %   new_rate must be an integer or double value e.g. 500
+            
+            arguments
+                obj
+                new_rate double {mustBeNumeric}
+            end
+
             assert(isnumeric(new_rate), 'new_rate must be numeric')
             ts = copy(obj);
             ts.update_History();
