@@ -24,6 +24,12 @@ if cfg.applySG
     eyeVel = sgolayfilt(abs(eyeVel), 2, 2*floor((cfg.sgLength*srate)/2) + 1);
 end
 
+% Apply win sinc filter
+if cfg.applySinc
+    addpath(genpath('C:\Users\tdang\Documents\Projects\DIESL\Toolbox\STAIT - Development\Analysis\MATLAB\Filters\'));
+    eyeVel = win_sinc(abs(eyeVel),srate,cfg.sincFC,2*floor((cfg.sincLength*srate)/2)+1);
+end
+
 % Compute velocity magnitude
 velMag = NaN(length(eyeVel),1);
 for i = 1:length(eyeVel)

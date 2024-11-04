@@ -62,13 +62,16 @@ classdef GazeData < TimeSeries
       function gaze_shift_event = detect_gaze_shifts(obj, cfg)
           % Determine if cfg was specified, set default values if not
           if nargin < 2
-            cfg.minEventDuration = 0.05;
-            cfg.velThresh = 1.5;
-            cfg.maxEventDuration = 3;
-            cfg.applySG = true;
-            cfg.sgLength = 0.2; 
-            cfg.applyMed = true;
-            cfg.medLength = 0.2;
+              cfg.minEventDuration = 0.05;
+              cfg.velThresh = 1.5;
+              cfg.maxEventDuration = 3;
+              cfg.applySG = false;
+              cfg.sgLength = 0.2;
+              cfg.applySinc = true;
+              cfg.sincLength = 0.2;
+              cfg.sincFC = 12; % corner frequency Hz
+              cfg.applyMed = true;
+              cfg.medLength = 0.2;
           end
 
           % Validate Gaze Data
@@ -90,5 +93,4 @@ classdef GazeData < TimeSeries
       end
 
    end
-
 end

@@ -9,13 +9,13 @@ clc
 
 %% Set Paths
 % Set path the STAIT Analysis
-path_stait = '';
+path_stait = '\C:\Users\tdang\Documents\Projects\DIESL\Toolbox\STAIT\';
 
 % Add STAIT Analysis and its subfolders to the MATLAB path. This will allow
 % MATLAB to use all STAIT Analysis code.
 addpath(genpath(path_stait))
 
-path_level01 = '';
+path_level01 = 'C:\Users\tdang\Documents\Projects\DIESL\Toolbox\STAIT\Analysis\MATLAB\ExampleData\';
 
 fname_head = [path_level01, 'headData'];
 fname_gaze_main =  [path_level01, 'gazeData_main'];
