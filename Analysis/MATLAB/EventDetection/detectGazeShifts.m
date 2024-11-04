@@ -26,7 +26,6 @@ end
 
 % Apply win sinc filter
 if cfg.applySinc
-    addpath(genpath('C:\Users\tdang\Documents\Projects\DIESL\Toolbox\STAIT - Development\Analysis\MATLAB\Filters\'));
     eyeVel = win_sinc(abs(eyeVel),srate,cfg.sincFC,2*floor((cfg.sincLength*srate)/2)+1);
 end
 
@@ -38,5 +37,30 @@ end
 
 % Detect rotation events
 [startTime, stopTime] = detectVelocityEvents(velMag, time, cfg.minEventDuration, cfg.maxEventDuration, cfg.velThresh);
+
+end
+
+function filtered_data = win_sinc(data,fs,fc,N)
+
+if nargin<3
+    % Parameters
+    fs = 1000;               % Sampling frequency in Hz
+    fc = 100;                % Cut-off frequency in Hz
+    N = 101;                 % Filter length (order + 1), choose odd for symmetry
+end
+
+%windowed sinc filter
+n = (-(N-1)/2 : (N-1)/2); % Symmetric index around zero
+h = sinc(2 * fc / fs * n); % Ideal sinc filter impulse response
+window = hamming(N)';      % Hamming window 
+h = h .* window;           % Apply window to the sinc function
+h = h / sum(h);            % Normalize filter to have unity gain (no gain on output)
+
+% Check and handle NaN or Inf values
+if any(~isfinite(data))
+    data(~isfinite(data)) = 0; % Replace NaNs/Infs with zeros
+end
+
+filtered_data = filtfilt(h, 1, data);
 
 end
