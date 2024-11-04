@@ -127,13 +127,9 @@ classdef TimeSeries < matlab.mixin.Copyable
             %    ts = obj.drop(col_names)
             % Input:
             %   col_names is a 1xN cell array of strings containing the field names of the columns to be dropped e.g. {'forward_x,'forward_y'}
-            
-            arguments
-                obj
-                col_names (1,:) {mustBeText}
-            end
+           
 
-            assert(iscellstr(col_names), 'col_names must be a cell array of strings')
+            assert(iscellstr(col_names), 'col_names must be a cell array of strings. Type `help drop` for more information.')
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
             assert(~any(strcmp(col_names, 'time')), 'time cannot be dropped')
@@ -164,12 +160,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             % Input:
             %   col_names is a 1xN cell array of strings containing the field names of the columns to be kept e.g. {'forward_x,'forward_y'}
 
-            arguments
-                obj
-                col_names (1,:) {mustBeText}
-            end
-
-            assert(iscellstr(col_names), 'col_names must be a cell array of strings')
+            assert(iscellstr(col_names), 'col_names must be a cell array of strings. Type `help keep` for more information.' )
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
             assert(any(strcmp(col_names, 'time')), 'time must be kept')
@@ -270,12 +261,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             % Input:
             %   new_rate must be an integer or double value e.g. 500
             
-            arguments
-                obj
-                new_rate double {mustBeNumeric}
-            end
-
-            assert(isnumeric(new_rate), 'new_rate must be numeric')
+            assert(isnumeric(new_rate), 'new_rate must be numeric. Type `help resample` for more information' )
             ts = copy(obj);
             ts.update_History();
 
