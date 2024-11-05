@@ -73,9 +73,6 @@ classdef GazeData < TimeSeries
             %   cfg.maxEventDuration = 3;
             %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
             %   cfg.sgLength = 0.2;
-            %   cfg.applySinc = true; % do not apply SGolay and Sinc at the same time
-            %   cfg.sincLength = 0.2;
-            %   cfg.sincFC = 12; % corner frequency Hz
             %   cfg.applyMed = true;
             %   cfg.medLength = 0.2;
 
@@ -85,16 +82,14 @@ classdef GazeData < TimeSeries
               cfg.minEventDuration = 0.05;
               cfg.velThresh = 1.5;
               cfg.maxEventDuration = 3;
-              cfg.applySG = false;
+              cfg.applySG = true;
               cfg.sgLength = 0.2;
-              cfg.applySinc = true;
-              cfg.sincLength = 0.2;
-              cfg.sincFC = 12; % corner frequency Hz
               cfg.applyMed = true;
               cfg.medLength = 0.2;
 
-              warning('Default config used. Please specify cfg parameters in main script and pass into function')
-              help detect_gaze_shifts
+              %warning('Default config used. Please specify cfg parameters in main script and pass into function')
+              %help detect_gaze_shifts
+              %TODO revisit after implementing config parser
 
           end
           % Validate Gaze Data
