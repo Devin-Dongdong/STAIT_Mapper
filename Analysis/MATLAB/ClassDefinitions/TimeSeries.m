@@ -121,7 +121,15 @@ classdef TimeSeries < matlab.mixin.Copyable
         
         % Remove columns
         function ts = drop(obj, col_names)
-            assert(iscellstr(col_names), 'col_names must be a cell array of strings')
+            % Drop specified columns from time series object
+            %
+            % Example:
+            %    ts = obj.drop(col_names)
+            % Input:
+            %   col_names is a 1xN cell array of strings containing the field names of the columns to be dropped e.g. {'forward_x,'forward_y'}
+           
+
+            assert(iscellstr(col_names), 'col_names must be a cell array of strings. Type `help drop` for more information.')
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
             assert(~any(strcmp(col_names, 'time')), 'time cannot be dropped')
@@ -145,7 +153,14 @@ classdef TimeSeries < matlab.mixin.Copyable
         
         % Keep Columns 
         function ts = keep(obj, col_names)
-            assert(iscellstr(col_names), 'col_names must be a cell array of strings')
+            % Keep specified columns from time series object
+            %
+            % Example:
+            %    ts = obj.keep(col_names)
+            % Input:
+            %   col_names is a 1xN cell array of strings containing the field names of the columns to be kept e.g. {'forward_x,'forward_y'}
+
+            assert(iscellstr(col_names), 'col_names must be a cell array of strings. Type `help keep` for more information.' )
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
             assert(any(strcmp(col_names, 'time')), 'time must be kept')
@@ -239,7 +254,14 @@ classdef TimeSeries < matlab.mixin.Copyable
 
         % Resample
         function ts = resample(obj, new_rate)
-            assert(isnumeric(new_rate), 'new_rate must be numeric')
+            % Resample all columns of time-series to a specified frequency in Hertz 
+            %
+            % Example:
+            %    ts = obj.resample(new_rate) 
+            % Input:
+            %   new_rate must be an integer or double value e.g. 500
+            
+            assert(isnumeric(new_rate), 'new_rate must be numeric. Type `help resample` for more information' )
             ts = copy(obj);
             ts.update_History();
 
