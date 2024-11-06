@@ -142,11 +142,22 @@ classdef TimeSeries < matlab.mixin.Copyable
             idx_current = ismember(current_col_names, col_names);
             ts.Data(:,idx_current) = [];
 
-            % FIXME - Add check to IsAnomalous as well
-            if ~isempty(ts.IsMissing)
+            if istable(obj.IsMissing)
                 missing_col_names = ts.IsMissing.Properties.VariableNames;
                 idx_current = ismember(missing_col_names, col_names);
                 ts.IsMissing(:,idx_current) = [];
+            end
+
+            if istable(obj.IsAnomalous)
+                anomalous_col_names = ts.IsAnomalous.Properties.VariableNames;
+                idx_current = ismember(anomalous_col_names, col_names);
+                ts.IsAnomalous(:,idx_current) = [];
+            end
+
+            if istable(obj.DataAttributes)
+                attributes_col_names = ts.DataAttributes.Properties.VariableNames;
+                idx_current = ismember(attributes_col_names, col_names);
+                ts.DataAttributes(:,idx_current) = [];
             end
 
         end
@@ -163,7 +174,12 @@ classdef TimeSeries < matlab.mixin.Copyable
             assert(iscellstr(col_names), 'col_names must be a cell array of strings. Type `help keep` for more information.' )
             ts = copy(obj);
             current_col_names = ts.Data.Properties.VariableNames;
-            assert(any(strcmp(col_names, 'time')), 'time must be kept')
+            
+            % Ensure that 'time' is kept
+            if ~ismember(current_col_names, 'time')
+                current_col_names = ['time', current_col_names];
+            end
+
 
             idx_col_found = ismember(col_names, current_col_names);
             assert(~any(idx_col_found == false), 'Could not find one or more of col_names in .Data')
@@ -173,11 +189,22 @@ classdef TimeSeries < matlab.mixin.Copyable
             idx_current = ismember(current_col_names, col_names);
             ts.Data(:,~idx_current) = [];
 
-            % FIXME - Add check to IsAnomalous as well
-            if ~isempty(ts.IsMissing)
-                all_col_names = ts.IsMissing.Properties.VariableNames;
-                idx_keep = ismember(all_col_names, col_names);
-                ts.IsMissing(:,~idx_keep) = [];
+            if istable(obj.IsMissing)
+                missing_col_names = ts.IsMissing.Properties.VariableNames;
+                idx_current = ismember(missing_col_names, col_names);
+                ts.IsMissing(:,~idx_current) = [];
+            end
+
+            if istable(obj.IsAnomalous)
+                anomalous_col_names = ts.IsAnomalous.Properties.VariableNames;
+                idx_current = ismember(anomalous_col_names, col_names);
+                ts.IsAnomalous(:,~idx_current) = [];
+            end
+
+            if istable(obj.DataAttributes)
+                attributes_col_names = ts.DataAttributes.Properties.VariableNames;
+                idx_current = ismember(attributes_col_names, col_names);
+                ts.DataAttributes(:,~idx_current) = [];
             end
 
         end
@@ -294,9 +321,13 @@ classdef TimeSeries < matlab.mixin.Copyable
         function ts = mask_missing(obj)
             ts = copy(obj);
             
-            col_names = ts.IsMissing.Properties.VariableNames;
-            for idx_col = 1:length(col_names)
-                ts.Data.(col_names{idx_col})(ts.IsMissing.(col_names{idx_col}),:) = deal(nan);
+            if istable(ts.IsMissing)
+                col_names = ts.IsMissing.Properties.VariableNames;
+                for idx_col = 1:length(col_names)
+                    ts.Data.(col_names{idx_col})(ts.IsMissing.(col_names{idx_col}),:) = deal(nan);
+                end
+            else
+                warning('IsMissing table is not populated. Skipping masking.')
             end
         end
 
