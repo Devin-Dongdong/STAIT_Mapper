@@ -60,17 +60,38 @@ classdef GazeData < TimeSeries
       end
 
       function gaze_shift_event = detect_gaze_shifts(obj, cfg)
+            % Useage: Detect Saccades using Nystrom-Holmqvist method
+            %
+            % Example:
+            %   gaze_events = obj.detect_gaze_shifts(cfg)
+            %
+            % Input:
+            %   config structure containing filter parameters
+            %
+            %   cfg.minEventDuration = 0.05;
+            %   cfg.velThresh = 1.5;
+            %   cfg.maxEventDuration = 3;
+            %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
+            %   cfg.sgLength = 0.2;
+            %   cfg.applyMed = true;
+            %   cfg.medLength = 0.2;
+
           % Determine if cfg was specified, set default values if not
           if nargin < 2
-            cfg.minEventDuration = 0.05;
-            cfg.velThresh = 1.5;
-            cfg.maxEventDuration = 3;
-            cfg.applySG = true;
-            cfg.sgLength = 0.2; 
-            cfg.applyMed = true;
-            cfg.medLength = 0.2;
-          end
 
+              cfg.minEventDuration = 0.05;
+              cfg.velThresh = 1.5;
+              cfg.maxEventDuration = 3;
+              cfg.applySG = true;
+              cfg.sgLength = 0.2;
+              cfg.applyMed = true;
+              cfg.medLength = 0.2;
+
+              %warning('Default config used. Please specify cfg parameters in main script and pass into function')
+              %help detect_gaze_shifts
+              %TODO revisit after implementing config parser
+
+          end
           % Validate Gaze Data
           obj.check_data
 
@@ -90,5 +111,4 @@ classdef GazeData < TimeSeries
       end
 
    end
-
 end

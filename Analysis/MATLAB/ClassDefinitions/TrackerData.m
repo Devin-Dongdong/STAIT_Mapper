@@ -53,6 +53,10 @@ classdef TrackerData < TimeSeries
        end
 
        function ts = add_quat(obj)
+           % Append Quaternions to time series
+           %
+           % Example: 
+           %    ts = obj.add_quat
 
            ts = copy(obj);
 
@@ -73,11 +77,20 @@ classdef TrackerData < TimeSeries
        end
 
        function ts = add_euler(obj,rot_order)
+           % Append euler angles to time series in a specified order
+           %
+           % Example: 
+           %    ts = obj.add_euler
+           %    ts = obj.add_euler('ZYX')
+           %
+           % Inputs:
+           %    rot_order - Rotation order as a three character vector (default is 'XYZ')
 
-           if nargin < 2
-               rot_order = 'XYZ'; %default
+           arguments
+               obj
+               rot_order {mustBeText} = 'XYZ' %default
            end
-           
+
            ts = copy(obj);
            
            % Extract components of the forward, left, and up vectors
