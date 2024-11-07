@@ -67,13 +67,28 @@ classdef TrackerData < TimeSeries
 
            % create output table
            quat_table = struct2table(struct);
+           quat_table = [ts.Data(:,'time'), quat_table];
+
+           % create DataAttributes for new data
+           DataAttributes = {'s', nan, nan, nan, nan; ...
+                            'linear', 'spherical', 'spherical', 'spherical', 'spherical'; ...
+                            [-inf,inf], [-inf,inf], [-inf,inf], [-inf,inf], [-inf,inf]};
+           DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
+               'VariableNames', quat_table.Properties.VariableNames);
+           % Create a new ts to hold quat data
+           ts_builder = TimeSeriesBuilder();
+           ts_builder.add_Data(quat_table);
+           ts_builder.add_DataAttributes(DataAttributes);
+           ts_quat = ts_builder.build(@TrackerData);
+            % FIXME - add IsMissing and IsAnomalous for quat data
+           ts = TimeSeries.merge(ts, ts_quat);
 
            % horizontally concatenate quats
-           ts.Data = [ts.Data, quat_table];
+           % ts.Data = [ts.Data, quat_table];
 
            % Modify Object Properties
-           missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
-           ts.IsMissing = [ts.IsMissing, missing_table];
+           % missing_table = array2table(repmat(ts.IsMissing.forward_x,1,width(quat_table)),"VariableNames",quat_table.Properties.VariableNames);
+           % ts.IsMissing = [ts.IsMissing, missing_table];
        end
 
        function ts = add_euler(obj,rot_order)

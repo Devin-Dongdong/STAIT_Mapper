@@ -32,6 +32,80 @@ classdef TimeSeries < matlab.mixin.Copyable
             fprintf(fid, '%s', data_encoded);
             fclose(fid);            
        end
+
+      function ts_merged = merge(ts1, ts2)
+            % Merges two timeseries horizontally
+            % NOTE: KEEP PROTECTED UNTIL FULLY TESTED
+            % TODO: handle mismatching TimeSeries class/subclass
+            
+            % Merge Data
+            assert(height(ts1.Data) == height(ts2.Data), 'Sample numbers of TimeSeries do not match. Cannot merge these TimeSeries')
+            col_names1 = ts1.Data.Properties.VariableNames;
+            col_names2 = ts2.Data.Properties.VariableNames;
+            col_names2(strcmp(col_names2,'time')) = [];
+            
+            Data = [ts1.Data(:, col_names1), ts2.Data(:, col_names2)];
+
+            % Merge Metadata
+            if ~isstruct(ts1.Metadata) && ~isstruct(ts2.Metadata)
+                Metadata = nan;
+            elseif isstruct(ts1.Metadata) && ~isstruct(ts2.Metadata)
+                Metadata = ts1.Metadata;
+            elseif ~isstruct(ts1.Metadata) && isstruct(ts2.Metadata)
+                Metadata = ts2.Metadata;
+            else
+                % FIXME - merge Metadata if they do not match
+                Metadata = ts1.Metadata;
+            end
+            
+            % Merge IsAnomalous
+            if ~istable(ts1.IsAnomalous) && ~istable(ts2.IsAnomalous)
+                IsAnomalous = nan;
+            elseif istable(ts1.IsAnomalous) && ~istable(ts2.IsAnomalous)
+                IsAnomalous = ts1.IsAnomalous;
+            elseif ~istable(ts1.IsAnomalous) && istable(ts2.IsAnomalous)
+                IsAnomalous = ts2.IsAnomalous;                
+            else
+                assert(height(ts1.IsAnomalous) == height(ts2.IsAnomalous), 'Sample numbers of TimeSeries.IsAnomalous do not match. Cannot merge these TimeSeries')                
+                IsAnomalous = [ts1.IsAnomalous, ts2.IsAnomalous];
+            end
+            
+            % Merge IsMissing
+            if ~istable(ts1.IsMissing) && ~istable(ts2.IsMissing)
+                IsMissing = nan;
+            elseif istable(ts1.IsMissing) && ~istable(ts2.IsMissing)
+                IsMissing = ts1.IsMissing;
+            elseif ~istable(ts1.IsMissing) && istable(ts2.IsMissing)
+                IsMissing = ts2.IsMissing;                
+            else
+                assert(height(ts1.IsMissing) == height(ts2.IsMissing), 'Sample numbers of TimeSeries.IsMissing do not match. Cannot merge these TimeSeries')                
+                IsMissing = [ts1.IsMissing, ts2.IsMissing];
+            end
+
+            % Merge DataAttributes
+            if ~istable(ts1.DataAttributes) && ~istable(ts2.DataAttributes)
+                DataAttributes = nan;
+            elseif istable(ts1.DataAttributes) && ~istable(ts2.DataAttributes)
+                DataAttributes = ts1.DataAttributes;
+            elseif ~istable(ts1.DataAttributes) && istable(ts2.DataAttributes)
+                DataAttributes = ts2.DataAttributes;
+            else
+                col_names1 = ts1.DataAttributes.Properties.VariableNames;
+                col_names2 = ts2.DataAttributes.Properties.VariableNames;
+                col_names2(strcmp(col_names2,'time')) = [];
+                DataAttributes = [ts1.DataAttributes, ts2.DataAttributes(:,col_names2)];
+            end
+            
+            ts_builder = TimeSeriesBuilder();
+            ts_builder.add_Data(Data);
+            ts_builder.add_Metadata(Metadata);
+            ts_builder.add_IsAnomalous(IsAnomalous);
+            ts_builder.add_IsMissing(IsMissing);
+            ts_builder.add_DataAttributes(DataAttributes);
+
+            ts_merged = ts_builder.build(@TimeSeries);
+
+        end
     end
     %% Protected Methods
     methods (Access = protected)
