@@ -4,8 +4,6 @@
 % Contributors: Mike Nonte  
 
 function [startTime, stopTime] = detectGazeShifts(eyeUV, time, cfg)
-%% DEBUG ONLY
-warning('detectGazeShifts is under development and should be used for testing purposes only.')
 
 %%
 % Determine Sample Rate
