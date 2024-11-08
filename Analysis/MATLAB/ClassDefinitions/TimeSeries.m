@@ -257,7 +257,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             
             % Ensure that 'time' is kept
             if ~ismember(col_names, 'time')
-                col_names = ['time', current_col_names];
+                col_names = ['time', col_names];
             end
 
 
