@@ -115,7 +115,6 @@ classdef TimeSeries < matlab.mixin.Copyable
     end
     %% Protected Methods
     methods (Access = protected)
-
         function update_History(obj)
             workspace_names = {dbstack().name};
 
@@ -289,7 +288,37 @@ classdef TimeSeries < matlab.mixin.Copyable
             end
 
         end
+    
+        % Return a slice of current timeseries based on specified start and
+        % stop times
+        function ts_slice = slice_time(obj, start_time, stop_time)
+            assert((start_time >= min(obj.Data.time) && (start_time <= max(obj.Data.time))), 'Slice start time is outside of timeseries temporal bounds.')
+            assert((stop_time >= min(obj.Data.time) && (stop_time <= max(obj.Data.time))), 'Slice start time is outside of timeseries temporal bounds.')
+
+            ts = copy(obj);
+            idx_time = (ts.Data.time >= start_time) & (ts.Data.time <= stop_time);
         
+            Data = ts.Data(idx_time,:);
+            if istable(ts.IsMissing)
+                IsMissing = ts.IsMissing(idx_time,:);
+            else
+                IsMissing = nan;
+            end
+
+            if istable(ts.IsAnomalous)
+                IsAnomalous = ts.IsAnomalous(idx_time,:);
+            else
+                IsAnomalous = nan;
+            end
+
+            ts_builder = TimeSeriesBuilder.copy(ts);
+            ts_builder.add_Data(Data);
+            ts_builder.add_IsMissing(IsMissing);
+            ts_builder.add_IsAnomalous(IsAnomalous);
+            ts_slice = ts_builder.build();
+
+        end
+
         % Pipe to apply user-defined function
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
