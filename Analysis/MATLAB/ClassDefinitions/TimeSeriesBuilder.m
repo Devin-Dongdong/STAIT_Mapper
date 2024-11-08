@@ -25,6 +25,7 @@ classdef TimeSeriesBuilder < handle
         IsMissing
         DataAttributes
         History
+        ConstructorHandle
     end
 
     %%
@@ -37,6 +38,7 @@ classdef TimeSeriesBuilder < handle
             new_builder.IsMissing = ts.IsMissing;
             new_builder.DataAttributes = ts.DataAttributes;
             new_builder.History = ts.History;
+            new_builder.ConstructorHandle = ts.ConstructorHandle;
         end
 
         function new_builder = read_stait(fpath)
@@ -168,7 +170,14 @@ classdef TimeSeriesBuilder < handle
             obj.History = History;
         end
 
+        function obj = add_ConstructorHandle(obj, ConstructorHandle)
+            obj.ConstructorHandle = ConstructorHandle;
+        end
+
         function ts = build(obj, fn)
+            if ~exist('fn', 'var')
+                fn = obj.ConstructorHandle;
+            end
             ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
                 obj.IsMissing, obj.DataAttributes, obj.History);
         end

@@ -24,6 +24,10 @@ classdef TimeSeries < matlab.mixin.Copyable
         History
     end
 
+    properties (GetAccess = public, SetAccess = protected)
+        ConstructorHandle
+    end
+
     %% Protected Static Methods
     methods (Access = protected, Static = true)
        function write_json(data, fpath)
@@ -95,6 +99,8 @@ classdef TimeSeries < matlab.mixin.Copyable
                 col_names2(strcmp(col_names2,'time')) = [];
                 DataAttributes = [ts1.DataAttributes, ts2.DataAttributes(:,col_names2)];
             end
+
+            % TODO: Consolidate type and set constructor handle
             
             ts_builder = TimeSeriesBuilder();
             ts_builder.add_Data(Data);
@@ -145,6 +151,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             obj.IsMissing = IsMissing;
             obj.DataAttributes = DataAttributes; 
             obj.History = History;
+            obj.ConstructorHandle = @TimeSeries;
 
         end
         
@@ -320,14 +327,14 @@ classdef TimeSeries < matlab.mixin.Copyable
                 
                 switch manifold
                     case 'linear'
-                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+                        data(:, idx_col) = [0; double(diff(data(:,idx_col))) ./ double(diff(ts.Data.time/ts.Metadata.Timescaler))];
 
                     case 'circular'
                         domain = data_attributes{'Domain', this_col}{1};
                         tol = range(domain)/2;
 
                         data(:, idx_col) = unwrap(data(:, idx_col), tol);
-                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+                        data(:, idx_col) = [0; double(diff(data(:,idx_col))) ./ double(diff(ts.Data.time/ts.Metadata.Timescaler))];
                         
                         % Update manifold to linear - FIXME - check if this
                         % is always true of time derivative of circular

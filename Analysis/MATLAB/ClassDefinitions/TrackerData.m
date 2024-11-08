@@ -38,6 +38,7 @@ classdef TrackerData < TimeSeries
        function obj = TrackerData(varargin)
            % Call Superclass (TimeSeries) class constructor
            obj = obj@TimeSeries(varargin{:});
+           obj.ConstructorHandle = @TrackerData;
        end
 
        function check_data(obj)

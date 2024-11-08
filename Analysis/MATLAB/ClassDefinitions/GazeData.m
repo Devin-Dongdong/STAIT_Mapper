@@ -42,6 +42,7 @@ classdef GazeData < TimeSeries
       function obj = GazeData(varargin)
           % Call Superclass (TimeSeries) class constructor
           obj = obj@TimeSeries(varargin{:});
+          obj.ConstructorHandle = @GazeData;
       end
       
       function check_data(obj)
