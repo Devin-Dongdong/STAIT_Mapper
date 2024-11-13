@@ -12,7 +12,7 @@
 % Contributors: Mike Nonte, Jon Touryan, Robert Smith
 
 %% Class Definition
-classdef TimeSeries < matlab.mixin.Copyable
+classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
     %% Public Properties
     % Accessible to this class definition, subclass definitions, user
     properties (GetAccess = public, SetAccess = protected)
@@ -442,4 +442,20 @@ classdef TimeSeries < matlab.mixin.Copyable
         end
 
     end
+
+    %% Internal Methods to handle dot indexing
+    methods (Access=protected)
+        function varargout = dotReference(obj,indexOp)
+            [varargout{1:nargout}] = obj.Data.(indexOp);
+        end
+
+        function dotAssign(varargin)
+            error('Cannot assign new properties to TimeSeries')
+        end
+        
+        function n = dotListLength(obj,indexOp,indexContext)
+            n = listLength(obj.Data,indexOp,indexContext);
+        end
+    end
+
 end
