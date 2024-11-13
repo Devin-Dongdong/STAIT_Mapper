@@ -454,7 +454,16 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
         end
         
         function n = dotListLength(obj,indexOp,indexContext)
+            try
             n = listLength(obj.Data,indexOp,indexContext);
+            catch
+                % FIXME - issue when parent directory of script using
+                % TimeSeries dot-indexing is not on the path - R2023a
+                parent_dir = {dbstack('-completenames').file};
+                parent_dir = fileparts(parent_dir{end});
+                addpath(parent_dir);
+                n = listLength(obj.Data,indexOp,indexContext);
+            end
         end
     end
 
