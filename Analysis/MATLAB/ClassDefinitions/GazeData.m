@@ -60,6 +60,47 @@ classdef GazeData < TimeSeries
           end
       end
 
+      function ts = add_horizon_angles(obj)
+            % Useage: Add Azimuth and Elevation to GazeData
+            %
+            % Example:
+            %   gaze_ts = GazeData.add_euler();
+            %
+            % Input:
+            %   Use dot notation to call method on object
+
+          ts = copy(obj);
+ 
+          % Extract components
+          x = ts.Data.direction_x; % FORWARD
+          y = ts.Data.direction_y; % LEFT
+          z = ts.Data.direction_z; % UP
+
+          % Compute azimuth (angle in XY-plane from FORWARD)
+          euler.azimuth = atan2(y, x); % Angle in Radians
+
+          % Compute elevation (angle above XY-plane)
+          euler.elevation = atan2(z, sqrt(x.^2 + y.^2)); % Angle in Radians 
+
+          % Convert ttruct to table and horizontally concatenate
+          euler_table = struct2table(euler);
+          euler_table = [ts.Data(:,'time'), euler_table];
+
+          % create DataAttributes for new data
+          DataAttributes = {'s', 'radians', 'radians'; ...
+              'linear', 'circular', 'circular'; ...
+              [-inf,inf], [-pi,pi], [-pi,pi]};
+          DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
+              'VariableNames', euler_table.Properties.VariableNames);
+          % Create a new ts to hold euler data
+          ts_builder = TimeSeriesBuilder();
+          ts_builder.add_Data(euler_table);
+          ts_builder.add_DataAttributes(DataAttributes);
+          ts_euler = ts_builder.build(@GazeData);
+          % FIXME - add IsMissing and IsAnomalous for euler data
+          ts = TimeSeries.merge(ts, ts_euler);
+      end
+
       function gaze_shift_event = detect_gaze_shifts(obj, cfg)
             % Useage: Detect Saccades using Nystrom-Holmqvist method
             %
@@ -99,8 +140,8 @@ classdef GazeData < TimeSeries
           % Run detectGazeShifts
           time = double(obj.Data.time)/1e3; % FIXME - put time scaler in metadata, call it here to ensure proper conversion to seconds
           eye_unit_vector = [obj.Data.direction_x, ...
-                           obj.Data.direction_y, ...
-                           obj.Data.direction_z];
+              obj.Data.direction_y, ...
+              obj.Data.direction_z];
 
           [start_time, stop_time] = detectGazeShifts(eye_unit_vector, time, cfg);
 
@@ -110,6 +151,5 @@ classdef GazeData < TimeSeries
           gaze_shift_event = table(type, start_time, stop_time);
 
       end
-
    end
 end
