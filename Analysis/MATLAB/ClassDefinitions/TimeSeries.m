@@ -446,7 +446,16 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
     %% Internal Methods to handle dot indexing
     methods (Access=protected)
         function varargout = dotReference(obj,indexOp)
-            [varargout{1:nargout}] = obj.Data.(indexOp);
+            try
+                [varargout{1:nargout}] = obj.Data.(indexOp);
+            catch
+                % FIXME - issue when parent directory of script using
+                % TimeSeries dot-indexing is not on the path - R2023a
+                parent_dir = {dbstack('-completenames').file};
+                parent_dir = fileparts(parent_dir{end});
+                addpath(parent_dir);
+                [varargout{1:nargout}] = obj.Data.(indexOp);
+            end
         end
 
         function dotAssign(varargin)
