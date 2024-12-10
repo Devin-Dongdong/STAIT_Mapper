@@ -149,7 +149,47 @@ classdef GazeData < TimeSeries
           n_row = length(start_time);
           type = repmat({'Saccade'}, n_row,1);
           gaze_shift_event = table(type, start_time, stop_time);
+      
+      end
 
+      function blink_event = detect_blink_events(obj,cfg)
+          % Useage: Detects blinks by identifying the start and stop times of missing gaze data
+          % Example:
+          %   blink_event = obj.detect_blink_events(cfg)
+          % Input:
+          % config structure containg minimum and maximum event duration
+          % cfg.minEventDuration = 0.010; % seconds
+          % cfg.maxEventDuration = 3; % seconds
+
+
+          %TODO: add additional condition where eye must "saccade down" atleast 13 degrees for it to be a blink (geng et al 2009).
+          %      when blinking, the occlusion affects the gaze algorithm and appears to saccade due to decreasing pupil size (nystrom book p.240)
+
+          ts = obj.copy();
+
+          if nargin <2
+              cfg.minEventDuration = 0.010; % seconds
+              cfg.maxEventDuration = 3; % seconds
+          end
+
+          time = double(ts.time/ts.Metadata.Timescaler);
+
+          % Get indices for non-missing data and compute time gaps (blinks)
+          gaze_missing_ix = (~ts.IsMissing.location_x & ts.IsMissing.direction_x);
+          gaze_not_missing_ix = ~gaze_missing_ix;
+
+          time_not_missing = time(gaze_not_missing_ix);
+          time_gap = diff(time_not_missing);
+
+          % Obtain start and stop times
+          start_time =  time_not_missing((time_gap > cfg.minEventDuration & time_gap < cfg.maxEventDuration));
+          stop_time = time_not_missing(find(time_gap > cfg.minEventDuration & time_gap < cfg.maxEventDuration)+1);
+
+          % Construct Event Table
+          n_row = length(start_time);
+          type = repmat({'Blink'}, n_row,1);
+          blink_event = table(type, start_time, stop_time);
+          
       end
    end
 end
