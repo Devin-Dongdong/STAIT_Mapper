@@ -15,7 +15,7 @@
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
-% Contributors: Mike Nonte, Jon Touryan 
+% Contributors: Mike Nonte, Jon Touryan, Thomas Dang
 
 %% Class Definition
 classdef GazeData < TimeSeries
@@ -64,7 +64,7 @@ classdef GazeData < TimeSeries
             % Useage: Add Azimuth and Elevation to GazeData
             %
             % Example:
-            %   gaze_ts = GazeData.add_euler();
+            %   gaze_ts = GazeData.add_horizo_agnlesn();
             %
             % Input:
             %   Use dot notation to call method on object
@@ -77,46 +77,51 @@ classdef GazeData < TimeSeries
           z = ts.Data.direction_z; % UP
 
           % Compute azimuth (angle in XY-plane from FORWARD)
-          euler.azimuth = atan2(y, x); % Angle in Radians
+          horizon.azimuth = atan2(y, x); % Angle in Radians
 
           % Compute elevation (angle above XY-plane)
-          euler.elevation = atan2(z, sqrt(x.^2 + y.^2)); % Angle in Radians 
+          horizon.elevation = atan2(z, sqrt(x.^2 + y.^2)); % Angle in Radians 
 
-          % Convert ttruct to table and horizontally concatenate
-          euler_table = struct2table(euler);
-          euler_table = [ts.Data(:,'time'), euler_table];
+          % Convert struct to table and horizontally concatenate
+          horizon_table = struct2table(horizon);
+          horizon_table = [ts.Data(:,'time'), horizon_table];
 
           % create DataAttributes for new data
           DataAttributes = {'s', 'radians', 'radians'; ...
               'linear', 'circular', 'circular'; ...
               [-inf,inf], [-pi,pi], [-pi,pi]};
           DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
-              'VariableNames', euler_table.Properties.VariableNames);
-          % Create a new ts to hold euler data
-          ts_builder = TimeSeriesBuilder();
-          ts_builder.add_Data(euler_table);
-          ts_builder.add_DataAttributes(DataAttributes);
-          ts_euler = ts_builder.build(@GazeData);
-          % FIXME - add IsMissing and IsAnomalous for euler data
-          ts = TimeSeries.merge(ts, ts_euler);
+              'VariableNames', horizon_table.Properties.VariableNames);
+          % create isMissing for new data
+          missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
+          missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
+
+          % Create a new ts to hold horizon data
+          ts_horizon = TimeSeriesBuilder();
+          ts_horizon.add_Data(horizon_table)...
+              .add_DataAttributes(DataAttributes)...
+              .add_IsMissing(missing_table)...
+              .build(@GazeData);
+          % FIXME - add IsAnomalous for horizon data
+          ts = TimeSeries.merge(ts, ts_horizon);
       end
 
-      function gaze_shift_event = detect_gaze_shifts(obj, cfg)
-            % Useage: Detect Saccades using Nystrom-Holmqvist method
-            %
-            % Example:
-            %   gaze_events = obj.detect_gaze_shifts(cfg)
-            %
-            % Input:
-            %   config structure containing filter parameters
-            %
-            %   cfg.minEventDuration = 0.05;
-            %   cfg.velThresh = 1.5;
-            %   cfg.maxEventDuration = 3;
-            %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
-            %   cfg.sgLength = 0.2;
-            %   cfg.applyMed = true;
-            %   cfg.medLength = 0.2;
+      function [gaze_shift_event, velMag] = detect_gaze_shifts(obj, cfg)
+          % Useage: Detect Saccades using Nystrom-Holmqvist method
+          %
+          % Example:
+          %   [gaze_event, ~] = obj.detect_gaze_shifts(cfg) %replace '~' with 'variable_name' if velocity is not needed
+          %
+          % Input:
+          %   config structure containing filter parameters
+          %
+          %   cfg.minEventDuration = 0.05;
+          %   cfg.velThresh = 1.5;
+          %   cfg.maxEventDuration = 3;
+          %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
+          %   cfg.sgLength = 0.2;
+          %   cfg.applyMed = true;
+          %   cfg.medLength = 0.2;
 
           % Determine if cfg was specified, set default values if not
           if nargin < 2
@@ -138,18 +143,70 @@ classdef GazeData < TimeSeries
           obj.check_data
 
           % Run detectGazeShifts
-          time = double(obj.Data.time)/1e3; % FIXME - put time scaler in metadata, call it here to ensure proper conversion to seconds
-          eye_unit_vector = [obj.Data.direction_x, ...
-              obj.Data.direction_y, ...
-              obj.Data.direction_z];
+          time = double(obj.time)/obj.Metadata.Timescaler; % conversion to seconds
+          eye_unit_vector = [obj.direction_x, ...
+              obj.direction_y, ...
+              obj.direction_z];
 
-          [start_time, stop_time] = detectGazeShifts(eye_unit_vector, time, cfg);
+          [start_time, stop_time, velMag] = detectGazeShifts(eye_unit_vector, time, cfg);
 
           % Construct an event table to store saccade start and stop times
           n_row = length(start_time);
           type = repmat({'Saccade'}, n_row,1);
           gaze_shift_event = table(type, start_time, stop_time);
-      
+
+      end
+
+      function [fixation_event,velMag] = detect_gaze_fixations(obj, cfg)
+          % Useage: Detect Fixations using an IVT method based on Nystrom-Holmqvist 
+          %
+          % Example:
+          %   [fixation_event, ~] = obj.detect_gaze_shifts(cfg) %replace '~' with 'variable_name' if velocity is not needed
+          %
+          % Input:
+          %   config structure containing filter parameters
+          %
+          %   cfg.minEventDuration = 0.2; %in seconds
+          %   cfg.velThresh = 10; %deg/s 
+          %   cfg.maxEventDuration = 2; %in seconds
+          %   cfg.applySG = false;  
+          %   cfg.sgLength = 0.2;
+          %   cfg.applyMed = true;
+          %   cfg.medLength = 0.2;
+
+          % Determine if cfg was specified, set default values if not
+          if nargin < 2
+
+              cfg.minEventDuration = 0.2; % in seconds
+              cfg.velThresh = 10; % deg/s
+              cfg.maxEventDuration = 2; % in seconds
+              cfg.applySG = true;
+              cfg.sgLength = 0.2;
+              cfg.applyMed = true;
+              cfg.medLength = 0.2;
+
+              %warning('Default config used. Please specify cfg parameters in main script and pass into function')
+              %help detect_gaze_shifts
+              %TODO revisit after implementing config parser
+
+          end
+
+          % Validate Gaze Data
+          obj.check_data
+
+          % Run detectFixationInstances
+          time = double(obj.time)/obj.Metadata.Timescaler;
+          eye_unit_vector = [obj.direction_x, ...
+              obj.direction_y, ...
+              obj.direction_z];
+
+          [start_time, stop_time, velMag] = detectGazeFixations(eye_unit_vector, time, cfg);
+
+          % Construct an event table to store Fixation start and stop times
+          n_row = length(start_time);
+          type = repmat({'Fixation'}, n_row,1);
+          fixation_event = table(type, start_time, stop_time);
+
       end
 
       function blink_event = detect_blink_events(obj,cfg)
@@ -189,7 +246,7 @@ classdef GazeData < TimeSeries
           n_row = length(start_time);
           type = repmat({'Blink'}, n_row,1);
           blink_event = table(type, start_time, stop_time);
-          
+
       end
    end
 end
