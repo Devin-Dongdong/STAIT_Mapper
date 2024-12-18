@@ -194,7 +194,7 @@ classdef GazeData < TimeSeries
           % Validate Gaze Data
           obj.check_data
 
-          % Run detectFixationInstances
+          % Run detectGazeFixations
           time = double(obj.time)/obj.Metadata.Timescaler;
           eye_unit_vector = [obj.direction_x, ...
               obj.direction_y, ...
