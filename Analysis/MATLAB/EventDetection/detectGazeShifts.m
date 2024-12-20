@@ -3,7 +3,7 @@
 % number W911QX21D0004
 % Contributors: Mike Nonte  
 
-function [startTime, stopTime] = detectGazeShifts(eyeUV, time, cfg)
+function [startTime, stopTime, velMag] = detectGazeShifts(eyeUV, time, cfg)
 
 %%
 % Determine Sample Rate
