@@ -3,9 +3,7 @@
 % number W911QX21D0004
 % Contributors: Mike Nonte  
 
-function [startTime, stopTime] = detectGazeShifts(eyeUV, time, cfg)
-%% DEBUG ONLY
-warning('detectGazeShifts is under development and should be used for testing purposes only.')
+function [startTime, stopTime, velMag] = detectGazeShifts(eyeUV, time, cfg)
 
 %%
 % Determine Sample Rate

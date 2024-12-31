@@ -12,7 +12,7 @@
 % Contributors: Mike Nonte, Jon Touryan, Robert Smith
 
 %% Class Definition
-classdef TimeSeries < matlab.mixin.Copyable
+classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
     %% Public Properties
     % Accessible to this class definition, subclass definitions, user
     properties (GetAccess = public, SetAccess = protected)
@@ -24,6 +24,10 @@ classdef TimeSeries < matlab.mixin.Copyable
         History
     end
 
+    properties (GetAccess = public, SetAccess = protected)
+        ConstructorHandle
+    end
+
     %% Protected Static Methods
     methods (Access = protected, Static = true)
        function write_json(data, fpath)
@@ -32,10 +36,85 @@ classdef TimeSeries < matlab.mixin.Copyable
             fprintf(fid, '%s', data_encoded);
             fclose(fid);            
        end
+
+      function ts_merged = merge(ts1, ts2)
+            % Merges two timeseries horizontally
+            % NOTE: KEEP PROTECTED UNTIL FULLY TESTED
+            % TODO: handle mismatching TimeSeries class/subclass
+            
+            % Merge Data
+            assert(height(ts1.Data) == height(ts2.Data), 'Sample numbers of TimeSeries do not match. Cannot merge these TimeSeries')
+            col_names1 = ts1.Data.Properties.VariableNames;
+            col_names2 = ts2.Data.Properties.VariableNames;
+            col_names2(strcmp(col_names2,'time')) = [];
+            
+            Data = [ts1.Data(:, col_names1), ts2.Data(:, col_names2)];
+
+            % Merge Metadata
+            if ~isstruct(ts1.Metadata) && ~isstruct(ts2.Metadata)
+                Metadata = nan;
+            elseif isstruct(ts1.Metadata) && ~isstruct(ts2.Metadata)
+                Metadata = ts1.Metadata;
+            elseif ~isstruct(ts1.Metadata) && isstruct(ts2.Metadata)
+                Metadata = ts2.Metadata;
+            else
+                % FIXME - merge Metadata if they do not match
+                Metadata = ts1.Metadata;
+            end
+            
+            % Merge IsAnomalous
+            if ~istable(ts1.IsAnomalous) && ~istable(ts2.IsAnomalous)
+                IsAnomalous = nan;
+            elseif istable(ts1.IsAnomalous) && ~istable(ts2.IsAnomalous)
+                IsAnomalous = ts1.IsAnomalous;
+            elseif ~istable(ts1.IsAnomalous) && istable(ts2.IsAnomalous)
+                IsAnomalous = ts2.IsAnomalous;                
+            else
+                assert(height(ts1.IsAnomalous) == height(ts2.IsAnomalous), 'Sample numbers of TimeSeries.IsAnomalous do not match. Cannot merge these TimeSeries')                
+                IsAnomalous = [ts1.IsAnomalous, ts2.IsAnomalous];
+            end
+            
+            % Merge IsMissing
+            if ~istable(ts1.IsMissing) && ~istable(ts2.IsMissing)
+                IsMissing = nan;
+            elseif istable(ts1.IsMissing) && ~istable(ts2.IsMissing)
+                IsMissing = ts1.IsMissing;
+            elseif ~istable(ts1.IsMissing) && istable(ts2.IsMissing)
+                IsMissing = ts2.IsMissing;                
+            else
+                assert(height(ts1.IsMissing) == height(ts2.IsMissing), 'Sample numbers of TimeSeries.IsMissing do not match. Cannot merge these TimeSeries')                
+                IsMissing = [ts1.IsMissing, ts2.IsMissing];
+            end
+
+            % Merge DataAttributes
+            if ~istable(ts1.DataAttributes) && ~istable(ts2.DataAttributes)
+                DataAttributes = nan;
+            elseif istable(ts1.DataAttributes) && ~istable(ts2.DataAttributes)
+                DataAttributes = ts1.DataAttributes;
+            elseif ~istable(ts1.DataAttributes) && istable(ts2.DataAttributes)
+                DataAttributes = ts2.DataAttributes;
+            else
+                col_names1 = ts1.DataAttributes.Properties.VariableNames;
+                col_names2 = ts2.DataAttributes.Properties.VariableNames;
+                col_names2(strcmp(col_names2,'time')) = [];
+                DataAttributes = [ts1.DataAttributes, ts2.DataAttributes(:,col_names2)];
+            end
+
+            % TODO: Consolidate type and set constructor handle
+            
+            ts_builder = TimeSeriesBuilder();
+            ts_builder.add_Data(Data);
+            ts_builder.add_Metadata(Metadata);
+            ts_builder.add_IsAnomalous(IsAnomalous);
+            ts_builder.add_IsMissing(IsMissing);
+            ts_builder.add_DataAttributes(DataAttributes);
+
+            ts_merged = ts_builder.build(@TimeSeries);
+
+        end
     end
     %% Protected Methods
     methods (Access = protected)
-
         function update_History(obj)
             workspace_names = {dbstack().name};
 
@@ -71,6 +150,7 @@ classdef TimeSeries < matlab.mixin.Copyable
             obj.IsMissing = IsMissing;
             obj.DataAttributes = DataAttributes; 
             obj.History = History;
+            obj.ConstructorHandle = @TimeSeries;
 
         end
         
@@ -176,8 +256,8 @@ classdef TimeSeries < matlab.mixin.Copyable
             current_col_names = ts.Data.Properties.VariableNames;
             
             % Ensure that 'time' is kept
-            if ~ismember(current_col_names, 'time')
-                current_col_names = ['time', current_col_names];
+            if ~ismember(col_names, 'time')
+                col_names = ['time', col_names];
             end
 
 
@@ -208,7 +288,37 @@ classdef TimeSeries < matlab.mixin.Copyable
             end
 
         end
+    
+        % Return a slice of current timeseries based on specified start and
+        % stop times
+        function ts_slice = slice_time(obj, start_time, stop_time)
+            assert((start_time >= min(obj.Data.time) && (start_time <= max(obj.Data.time))), 'Slice start time is outside of timeseries temporal bounds.')
+            assert((stop_time >= min(obj.Data.time) && (stop_time <= max(obj.Data.time))), 'Slice start time is outside of timeseries temporal bounds.')
+
+            ts = copy(obj);
+            idx_time = (ts.Data.time >= start_time) & (ts.Data.time <= stop_time);
         
+            Data = ts.Data(idx_time,:);
+            if istable(ts.IsMissing)
+                IsMissing = ts.IsMissing(idx_time,:);
+            else
+                IsMissing = nan;
+            end
+
+            if istable(ts.IsAnomalous)
+                IsAnomalous = ts.IsAnomalous(idx_time,:);
+            else
+                IsAnomalous = nan;
+            end
+
+            ts_builder = TimeSeriesBuilder.copy(ts);
+            ts_builder.add_Data(Data);
+            ts_builder.add_IsMissing(IsMissing);
+            ts_builder.add_IsAnomalous(IsAnomalous);
+            ts_slice = ts_builder.build();
+
+        end
+
         % Pipe to apply user-defined function
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
@@ -246,14 +356,14 @@ classdef TimeSeries < matlab.mixin.Copyable
                 
                 switch manifold
                     case 'linear'
-                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+                        data(:, idx_col) = [0; double(diff(data(:,idx_col))) ./ double(diff(ts.Data.time/ts.Metadata.Timescaler))];
 
                     case 'circular'
                         domain = data_attributes{'Domain', this_col}{1};
                         tol = range(domain)/2;
 
                         data(:, idx_col) = unwrap(data(:, idx_col), tol);
-                        data(:, idx_col) = [0; diff(data(:,idx_col)) ./ diff(ts.Data.time/ts.Metadata.Timescaler)];
+                        data(:, idx_col) = [0; double(diff(data(:,idx_col))) ./ double(diff(ts.Data.time/ts.Metadata.Timescaler))];
                         
                         % Update manifold to linear - FIXME - check if this
                         % is always true of time derivative of circular
@@ -332,4 +442,38 @@ classdef TimeSeries < matlab.mixin.Copyable
         end
 
     end
+
+    %% Internal Methods to handle dot indexing
+    methods (Access=protected)
+        function varargout = dotReference(obj,indexOp)
+            try
+                [varargout{1:nargout}] = obj.Data.(indexOp);
+            catch
+                % FIXME - issue when parent directory of script using
+                % TimeSeries dot-indexing is not on the path - R2023a
+                parent_dir = {dbstack('-completenames').file};
+                parent_dir = fileparts(parent_dir{end});
+                addpath(parent_dir);
+                [varargout{1:nargout}] = obj.Data.(indexOp);
+            end
+        end
+
+        function dotAssign(varargin)
+            error('Cannot assign new properties to TimeSeries')
+        end
+        
+        function n = dotListLength(obj,indexOp,indexContext)
+            try
+            n = listLength(obj.Data,indexOp,indexContext);
+            catch
+                % FIXME - issue when parent directory of script using
+                % TimeSeries dot-indexing is not on the path - R2023a
+                parent_dir = {dbstack('-completenames').file};
+                parent_dir = fileparts(parent_dir{end});
+                addpath(parent_dir);
+                n = listLength(obj.Data,indexOp,indexContext);
+            end
+        end
+    end
+
 end
