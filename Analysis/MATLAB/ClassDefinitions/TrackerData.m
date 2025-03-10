@@ -46,9 +46,9 @@ classdef TrackerData < TimeSeries
            actual_fields = obj.Data.Properties.VariableNames;
            idx_has_field = ismember(required_fields, actual_fields);
            if all(idx_has_field)
-               disp('HeadData contains all required fields.')
+               disp('TrackerData contains all required fields.')
            else
-               error(['HeadData is missing the following required fields:', ...
+               error(['TrackerData is missing the following required fields:', ...
                    sprintf('\n%s', required_fields{~idx_has_field})])
            end
        end
