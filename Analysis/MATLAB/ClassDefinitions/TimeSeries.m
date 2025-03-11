@@ -427,6 +427,41 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             end
         end
 
+        % Median FIlter
+        function ts = median_filt(obj, filter_order, col_names)
+            ts = copy(obj);
+            ts.update_History();
+
+            % If list of channels to process is not specified, process all
+            if nargin < 3
+                col_names = ts.Data.Properties.VariableNames;
+                col_names(strcmp(col_names, 'time')) = [];
+            end
+
+            % Check inputs
+            assert(isnumeric(filter_order), 'filter_order must be a numeric value');
+            assert(iscellstr(col_names), 'chan_names must be a cell array of strings containing the names of the columns to be processed');
+            assert(~any(strcmp(col_names, 'time')), 'time cannot be filtered');
+            % Check if input col_names matches columns in .Data
+            data_col = obj.Data.Properties.VariableNames;
+            % data_col(strcmp(data_col, 'time')) = [];
+
+            idx_mismatch = ~ismember(col_names, data_col);
+            if any(idx_mismatch)
+                error('Data does not contain column: %s Please check col_names input.', col_names{idx_mismatch});
+            end
+
+            % Identify columns to filter
+            idx_match = ismember(data_col, col_names);
+
+            sig_orig = ts.Data{:,idx_match};
+            sig_filtered = medfilt1(sig_orig, filter_order);
+
+            % Replace original data with filtered data
+            ts.Data{:,idx_match} = sig_filtered;            
+
+        end
+
         % Mask Missing Data with NaN
         function ts = mask_missing(obj)
             ts = copy(obj);
