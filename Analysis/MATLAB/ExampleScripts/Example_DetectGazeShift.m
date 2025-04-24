@@ -20,7 +20,7 @@ path_level01 = '';
 fname_gaze =  fullfile(path_level01, 'gazeData_main');
 
 %% Load Data
-gs = GazeSeries.read_stait(fname_gaze);
+gs = GazeOriginSeries.read_stait(fname_gaze);
 
 %% Check Data Against Requirements
 gs.check_data

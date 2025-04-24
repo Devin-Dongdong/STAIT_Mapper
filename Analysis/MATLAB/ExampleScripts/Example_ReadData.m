@@ -51,13 +51,13 @@ controllerRight = TrackerSeries.read_stait(fname_controller_right);
 head.check_data;
 
 %% Loading Gaze Data
-% Data that represent agent gaze can be loaded as a GazeSeries object.
-% GazeSeries is a subclass of TimeSeries and inherits its properties.
-% GazeSeries adds additional methods related to the analysis of gaze. Here
-% the combined gaze data from a VR headset are loaded as GazeSeries.
-gaze = GazeSeries.read_stait(fname_gaze_main);
+% Data that represent agent gaze can be loaded as a GazeOriginSeries object.
+% GazeOriginSeries is a subclass of TimeSeries and inherits its properties.
+% GazeOriginSeries adds additional methods related to the analysis of gaze. Here
+% the combined gaze data from a VR headset are loaded as GazeOriginSeries.
+gaze = GazeOriginSeries.read_stait(fname_gaze_main);
 
-% GazeSeries also has a .check_data method:
+% GazeOriginSeries also has a .check_data method:
 gaze.check_data;
 
 
