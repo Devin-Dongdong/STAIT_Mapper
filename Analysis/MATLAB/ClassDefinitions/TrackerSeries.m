@@ -1,33 +1,33 @@
-%% TrackerData.m
-% TrackerData is a subclass of TimeSeries for STAIT timeseries data
+%% TrackerSeries.mTrackerSeries
+% TrackerSeries is a subclass of TimeSeries for STAIT timeseries data
 % representing position and orientation of an actor in world coordinates. 
-% TrackerData inherits the TimeSeries class constructor and requires a path 
+% TrackerSeries inherits the TimeSeries class constructor and requires a path 
 % to a location containing a Parquet (.pqt) STAIT time-series file and its 
 % associated STAIT metadata JSON (.json) file.
 %
-% TrackerData extends the TimeSeries Class to include methods to check for
+% TrackerSeries extends the TimeSeries Class to include methods to check for
 % compliance with STAIT Gaze Data formatting requirements.
 %
 % Example Use:
-%   myTrackerData = TrackerData.read_stait('filepath\filename');
+%   myTrackerSeries = TrackerSeries.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
 % Contributors: Mike Nonte, Jon Touryan, Robert Smith, Thomas Dang
 
 %% Class Definition
-classdef TrackerData < TimeSeries
+classdef TrackerSeries < TimeSeries
 
    %% Public Static Methods
    methods (Access = public, Static = true)
-       % Create new TrackerData instance from data in split .pqt and .json
+       % Create new TrackerSeries instance from data in split .pqt and .json
        % files
        function ts = read_stait(fpath)
 
-           % Create a new TimeSeriesBuilder from file, build TrackerData
+           % Create a new TimeSeriesBuilder from file, build TrackerSeries
            % from it
             ts = TimeSeriesBuilder.read_stait(fpath) ...
-                                  .build(@TrackerData);
+                                  .build(@TrackerSeries);
         end
    end
 
@@ -35,10 +35,10 @@ classdef TrackerData < TimeSeries
    % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
        % Class Constructor
-       function obj = TrackerData(varargin)
+       function obj = TrackerSeries(varargin)
            % Call Superclass (TimeSeries) class constructor
            obj = obj@TimeSeries(varargin{:});
-           obj.ConstructorHandle = @TrackerData;
+           obj.ConstructorHandle = @TrackerSeries;
        end
 
        function check_data(obj)
@@ -46,9 +46,9 @@ classdef TrackerData < TimeSeries
            actual_fields = obj.Data.Properties.VariableNames;
            idx_has_field = ismember(required_fields, actual_fields);
            if all(idx_has_field)
-               disp('TrackerData contains all required fields.')
+               disp('TrackerSeries contains all required fields.')
            else
-               error(['TrackerData is missing the following required fields:', ...
+               error(['TrackerSeries is missing the following required fields:', ...
                    sprintf('\n%s', required_fields{~idx_has_field})])
            end
        end
@@ -80,7 +80,7 @@ classdef TrackerData < TimeSeries
            ts_builder = TimeSeriesBuilder();
            ts_builder.add_Data(quat_table);
            ts_builder.add_DataAttributes(DataAttributes);
-           ts_quat = ts_builder.build(@TrackerData);
+           ts_quat = ts_builder.build(@TrackerSeries);
             % FIXME - add IsMissing and IsAnomalous for quat data
            ts = TimeSeries.merge(ts, ts_quat);
 
@@ -179,7 +179,7 @@ classdef TrackerData < TimeSeries
            ts_builder = TimeSeriesBuilder();
            ts_builder.add_Data(euler_table);
            ts_builder.add_DataAttributes(DataAttributes);
-           ts_euler = ts_builder.build(@TrackerData);
+           ts_euler = ts_builder.build(@TrackerSeries);
             % FIXME - add IsMissing and IsAnomalous for quat data
            ts = TimeSeries.merge(ts, ts_euler);
 

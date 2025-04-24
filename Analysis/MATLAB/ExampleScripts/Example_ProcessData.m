@@ -17,7 +17,7 @@ addpath(genpath(path_stait))
 
 path_level01 = '';
 
-fname_head = [path_level01, 'headData'];
+fname_head = fullfile(path_level01, 'headData');
 
 %% Running a data processing method
 % TimeSeries objects have methods that simplify data processing. Every
@@ -25,7 +25,7 @@ fname_head = [path_level01, 'headData'];
 % containing the processed data.
 
 % Load Head Tracking Data from file:
-head_orig = TrackerData.read_stait(fname_head);
+head_orig = TrackerSeries.read_stait(fname_head);
 
 % Create a new copy of head_orig that has been resampled to 200Hz:
 head_resampled = head_orig.resample(200);
@@ -55,7 +55,7 @@ legend({'Original Data', 'Resampled Data'})
 % dataset.
 
 % Load Head Tracking Data from file:
-head_orig = TrackerData.read_stait(fname_head);
+head_orig = TrackerSeries.read_stait(fname_head);
 
 % Create a new copy of head_orig that has been resampled to 200Hz:
 head_resampled = head_orig.resample(200);
@@ -70,7 +70,7 @@ head_resampled_derivative = head_orig.derivative();
 % returned object:
 
 % Load Head Tracking Data from file:
-head_orig = TrackerData.read_stait(fname_head);
+head_orig = TrackerSeries.read_stait(fname_head);
 
 % Create a new copy of head_orig, remove location columns, resample
 % remaining data to 200Hz, and compute the first time derivative

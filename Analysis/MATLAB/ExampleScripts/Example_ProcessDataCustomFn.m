@@ -17,7 +17,7 @@ addpath(genpath(path_stait))
 
 path_level01 = '';
 
-fname_head = [path_level01, 'headData'];
+fname_head = fullfile(path_level01, 'headData');
 
 %% Running a user-defined function on data
 % When testing new time-series data processing methods, it is possible to
@@ -25,7 +25,7 @@ fname_head = [path_level01, 'headData'];
 % user-defined functions to be chained similar to built-in methods.
 
 % Load Head Tracking Data from file:
-head_orig = TimeSeries.read_stait(fname_head);
+head_orig = TrackerSeries.read_stait(fname_head);
 
 % Process data with a combination of built-in and user-defined functions
 head_proc = head_orig.resample(200) ...
@@ -50,7 +50,7 @@ function new_ts = smooth_vel(ts, win_length)
     % data, build new TrackerData
     new_ts = TimeSeriesBuilder.copy(ts) ...
                               .add_Data(Data) ...
-                              .build(@TrackerData);
+                              .build(@TrackerSeries);
 
 end
 
