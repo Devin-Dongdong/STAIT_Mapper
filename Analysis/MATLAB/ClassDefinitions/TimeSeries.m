@@ -161,16 +161,18 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
            Metadata = ts.Metadata;
 
            % Convert DataAttributes to a struct of structs
-           col_names = ts.DataAttributes.Properties.VariableNames;
-           row_names = ts.DataAttributes.Properties.RowNames;
-           DataAttributes = [];
-           for idx_col = 1:length(col_names)
-               DataAttributes.(col_names{idx_col}) = [];
-               for idx_row = 1:length(row_names)
-                   DataAttributes.(col_names{idx_col}).(row_names{idx_row}) = ts.DataAttributes{row_names{idx_row}, col_names{idx_col}}{1};
+           if isstruct(Metadata) && isprop(ts,'DataAttributes')
+               col_names = ts.DataAttributes.Properties.VariableNames;
+               row_names = ts.DataAttributes.Properties.RowNames;
+               DataAttributes = [];
+               for idx_col = 1:length(col_names)
+                   DataAttributes.(col_names{idx_col}) = [];
+                   for idx_row = 1:length(row_names)
+                       DataAttributes.(col_names{idx_col}).(row_names{idx_row}) = ts.DataAttributes{row_names{idx_row}, col_names{idx_col}}{1};
+                   end
                end
+               Metadata.DataAttributes = DataAttributes;
            end
-           Metadata.DataAttributes = DataAttributes;
            % Metadata.History = ts.History;
 
            % Write Metadata to .json
@@ -427,38 +429,88 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             end
         end
 
-        % Median FIlter
+        % Resample to specific timepoints
+        function ts = resample_by_timestamp(obj, timestamps, time_scaler)
+            ts = copy(obj);
+
+            % Check inputs
+            assert(isnumeric(timestamps), 'timestamps must be numeric');
+            assert(~any(isnan(timestamps)), 'timestamps cannot be NaN');
+
+            if size(timestamps,2) > size(timestamps,1)
+                timestamps = timestamps';
+            end
+
+            if size(timestamps,2) > 1
+                error('timestamps must be a 1-D numeric vector')
+            end
+
+            % Convert to seconds
+            timestamps = timestamps / time_scaler;
+
+            % Attempt to estimate sample rate of new timestamps
+            srate_new = median(1./diff(timestamps));
+            1;
+
+            % Get data to process
+            col_names = ts.Data.Properties.VariableNames;
+            col_names(strcmp(col_names, 'time')) = [];
+
+            sig_orig = ts.Data{:, col_names};
+            timestamps_orig = ts.Data.time / ts.Metadata.Timescaler;
+
+            % Unwrap circular data
+            idx_circular = find(strcmp(ts.DataAttributes{'Manifold', col_names}, 'circular'));
+
+            if ~isempty(idx_circular)
+                col_circular = col_names(idx_circular);
+                for idx_col = 1:length(col_circular)
+                    tol = range(ts.DataAttributes{'Domain', col_circular{idx_col}})/2;
+                    sig_orig(:, idx_circular(idx_col)) = unwrap(sig_orig(:, idx_circular(idx_col)), tol, 1);
+                end
+            end
+
+
+            % Perform resampling - check rates to determine if anti-alias
+            % filter is needed
+
+            % Rewrap if needed
+
+            % Apply IsMissing Mask
+
+            % Update IsMissing (may have new NaN values if timestamps
+            % contains samples out of range
+
+
+        end
+        
+        % Median Filter
         function ts = median_filt(obj, filter_order, col_names)
             ts = copy(obj);
             ts.update_History();
 
             % If list of channels to process is not specified, process all
-            if nargin < 3
+            if ~exist('col_names')
                 col_names = ts.Data.Properties.VariableNames;
                 col_names(strcmp(col_names, 'time')) = [];
             end
 
             % Check inputs
             assert(isnumeric(filter_order), 'filter_order must be a numeric value');
-            assert(iscellstr(col_names), 'chan_names must be a cell array of strings containing the names of the columns to be processed');
-            assert(~any(strcmp(col_names, 'time')), 'time cannot be filtered');
-            % Check if input col_names matches columns in .Data
-            data_col = obj.Data.Properties.VariableNames;
-            % data_col(strcmp(data_col, 'time')) = [];
 
-            idx_mismatch = ~ismember(col_names, data_col);
-            if any(idx_mismatch)
-                error('Data does not contain column: %s Please check col_names input.', col_names{idx_mismatch});
-            end
+            % Find matching columns
+            idx_col = match_col_names(obj, col_names);
 
-            % Identify columns to filter
-            idx_match = ismember(data_col, col_names);
-
-            sig_orig = ts.Data{:,idx_match};
+            % Apply Median Filter - TODO - add ability to interp missing
+            % values before applying filter and mask off after
+            % TODO - handle circular data with unwrap/rewrap!!!!
+            sig_orig = ts.Data{:,idx_col};
             sig_filtered = medfilt1(sig_orig, filter_order);
 
+            % TODO - check signal against domain
+
             % Replace original data with filtered data
-            ts.Data{:,idx_match} = sig_filtered;            
+            ts.Data{:,idx_col} = sig_filtered;            
 
         end
 
@@ -478,8 +530,9 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
 
     end
 
-    %% Internal Methods to handle dot indexing
+    %% Internal Methods
     methods (Access=protected)
+        % Methods to handle dot indexing
         function varargout = dotReference(obj,indexOp)
             try
                 [varargout{1:nargout}] = obj.Data.(indexOp);
@@ -499,7 +552,7 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
         
         function n = dotListLength(obj,indexOp,indexContext)
             try
-            n = listLength(obj.Data,indexOp,indexContext);
+                n = listLength(obj.Data,indexOp,indexContext);
             catch
                 % FIXME - issue when parent directory of script using
                 % TimeSeries dot-indexing is not on the path - R2023a
@@ -508,6 +561,37 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
                 addpath(parent_dir);
                 n = listLength(obj.Data,indexOp,indexContext);
             end
+        end
+
+        % Internal methods to aid input checking
+        function idx_col = match_col_names(obj, col_names)
+            assert(iscellstr(col_names), 'chan_names must be a cell array of strings containing the names of the columns to be processed');
+            assert(~any(strcmp(col_names, 'time')), 'time cannot be filtered');
+            % Check if input col_names matches columns in .Data
+            data_col = obj.Data.Properties.VariableNames;
+            % data_col(strcmp(data_col, 'time')) = [];
+
+            idx_mismatch = ~ismember(col_names, data_col);
+            if any(idx_mismatch)
+                error('Data does not contain column: %s Please check col_names input.', col_names{idx_mismatch});
+            end
+
+            % Identify columns to filter
+            idx_col = ismember(data_col, col_names);
+        end
+
+
+        % Internal data processing methods
+        function ts = interpolate_missing(obj, col_names)
+            ts = copy(obj);
+            ts.update_History();
+            
+            % TODO - check data attributes
+            % TODO - check IsMissing
+
+            % 
+
+
         end
     end
 
