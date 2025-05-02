@@ -1,24 +1,24 @@
-%% GazeData.m
-% GazeData is a subclass of TimeSeries for STAIT timeseries data
-% representing gaze of an actor. GazeData inherits the TimeSeries class
+%% GazeOriginSeries.m
+% GazeOriginSeries is a subclass of TimeSeries for STAIT timeseries data
+% representing gaze of an actor. GazeOriginSeries inherits the TimeSeries class
 % constructor and requires a path to a location containing a Parquet
 % (.pqt) STAIT time-series file and its associated STAIT metadata JSON
 % (.json) file.
 %
-% GazeData extends the TimeSeries Class to include methods to check for
+% GazeOriginSeries extends the TimeSeries Class to include methods to check for
 % compliance with STAIT Gaze Data formatting requirements and methods
 % specific to the analysis of gaze data, such as the detection of gaze
 % shifts.
 %
 % Example Use:
-%   myGazeData = GazeData.read_stait('filepath\filename');
+%   myGazeOriginSeries = GazeOriginSeries.read_stait('filepath\filename');
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004
 % Contributors: Mike Nonte, Jon Touryan, Thomas Dang
 
 %% Class Definition
-classdef GazeData < TimeSeries
+classdef GazeOriginSeries < TimeSeries
     %% Public Properties
     % Accessible to this class definition, subclass definitions, user
    properties (Access = public)
@@ -33,16 +33,16 @@ classdef GazeData < TimeSeries
      methods (Access = public, Static = true)
          function ts = read_stait(fpath)
             ts = TimeSeriesBuilder.read_stait(fpath) ...
-                                  .build(@GazeData);
+                                  .build(@GazeOriginSeries);
         end
    end
     %% Public Methods
     % Accessible to this class definition, subclass definitions, user
    methods (Access = public)
-      function obj = GazeData(varargin)
+      function obj = GazeOriginSeries(varargin)
           % Call Superclass (TimeSeries) class constructor
           obj = obj@TimeSeries(varargin{:});
-          obj.ConstructorHandle = @GazeData;
+          obj.ConstructorHandle = @GazeOriginSeries;
       end
       
       function check_data(obj)
@@ -52,19 +52,19 @@ classdef GazeData < TimeSeries
           idx_has_field = ismember(requiredFields, actual_fields);
 
           if all(idx_has_field)
-              disp('GazeData contains all required fields.')
+              disp('GazeOriginSeries contains all required fields.')
           else
 
-              error(['GazeData is missing the following required fields:', ...
+              error(['GazeOriginSeries is missing the following required fields:', ...
                   sprintf('\n%s', requiredFields{~idx_has_field})])
           end
       end
 
       function ts = add_horizon_angles(obj)
-            % Useage: Add Azimuth and Elevation to GazeData
+            % Useage: Add Azimuth and Elevation to GazeOriginSeries
             %
             % Example:
-            %   gaze_ts = GazeData.add_horizo_agnlesn();
+            %   gaze_ts = GazeOriginSeries.add_horizo_agnlesn();
             %
             % Input:
             %   Use dot notation to call method on object
@@ -101,7 +101,7 @@ classdef GazeData < TimeSeries
           ts_horizon.add_Data(horizon_table)...
               .add_DataAttributes(DataAttributes)...
               .add_IsMissing(missing_table)...
-              .build(@GazeData);
+              .build(@GazeOriginSeries);
           % FIXME - add IsAnomalous for horizon data
           ts = TimeSeries.merge(ts, ts_horizon);
       end

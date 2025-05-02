@@ -134,7 +134,25 @@ classdef TimeSeriesBuilder < handle
     
     
     %%
-    methods
+    methods (Access = private)
+        function is_valid = check_Data(obj)
+        end
+
+        function is_valid = check_Metadata(obj)
+        end
+
+        function is_valid = check_IsAnomalous(obj)
+        end
+
+        function is_valid = check_IsMissing(obj)
+        end
+
+        function is_valid = check_DataAttributes(obj)
+        end
+    end
+
+
+    methods (Access = public)
         function obj = TimeSeriesBuilder()
             obj.Data = nan;
             obj.Metadata = nan;
@@ -175,6 +193,14 @@ classdef TimeSeriesBuilder < handle
         end
 
         function ts = build(obj, fn)
+            % TODO - check that all required fields are populated and valid
+            % Check if .Data has timeseries data with a time column
+            % Check if metadata has required fields
+            % Check if IsAnomalous is populated - create table if missing
+            % Check if IsMissing is populated - create table if missing
+            % Check that columns of DataAttributes match Data and contain
+            % required information - populate any missing fields that can
+            % be inferred from data (ex: range)
             if ~exist('fn', 'var')
                 fn = obj.ConstructorHandle;
             end

@@ -17,23 +17,23 @@ addpath(genpath(path_stait))
 
 path_level01 = '';
 
-fname_gaze =  [path_level01, 'gazeData_main'];
+fname_gaze =  fullfile(path_level01, 'gazeData_main');
 
 %% Load Data
-gazeData = GazeData.read_stait(fname_gaze);
+gs = GazeOriginSeries.read_stait(fname_gaze);
 
 %% Check Data Against Requirements
-gazeData.check_data
+gs.check_data
 
 %% Detect Gaze Events
-gaze_shift_event = gazeData.detect_gaze_shifts;
+gaze_shift_event = gs.detect_gaze_shifts;
 
 %% Visualize
-col_names = gazeData.Data.Properties.VariableNames;
+col_names = gs.Data.Properties.VariableNames;
 col_keep = {'time', 'direction_x', 'direction_y', 'direction_z'};
 col_drop = col_names(~ismember(col_names, col_keep));
 
-gaze_vel = gazeData.drop(col_drop) ...
+gaze_vel = gs.drop(col_drop) ...
                    .resample(200) ...
                    .derivative();
 

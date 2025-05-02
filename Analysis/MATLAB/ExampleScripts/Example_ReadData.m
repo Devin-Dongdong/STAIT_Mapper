@@ -17,9 +17,9 @@ addpath(genpath(path_stait))
 
 path_level01 = '';
 
-fname_head = [path_level01, 'headData'];
-fname_gaze_main =  [path_level01, 'gazeData_main'];
-fname_controller_right = [path_level01, 'controllerData_right'];
+fname_head = fullfile(path_level01, 'headData');
+fname_gaze_main =  fullfile(path_level01, 'gazeData_main');
+fname_controller_right = fullfile(path_level01, 'controllerData_right');
 
 %% Loading TimeSeries Data
 % Any STAIT Level01 Timeseries file can be loaded as a TimeSeries object.
@@ -30,18 +30,18 @@ head = TimeSeries.read_stait(fname_head);
 
 %% Loading Tracker Data
 % Data that represent 6DoF (position and orientation) tracking of an agent
-% or object can be loaded as a TrackerData object. TrackerData is a
-% subclass of TimeSeries and inherits its properties. TrackerData adds
+% or object can be loaded as a TrackerSeries object. TrackerSeries is a
+% subclass of TimeSeries and inherits its properties. TrackerSeries adds
 % additional methods related to the analysis of position and orientation
 % tracking data. Here tracking data from a VR headset and VR controller are
-% loaded as TrackerData. Each dataset is loaded as an instance of the
-% TrackerData Class. This means they have the same structure and have
+% loaded as TrackerSeries. Each dataset is loaded as an instance of the
+% TrackerSeries Class. This means they have the same structure and have
 % access to the same methods, but they are seperate from one another.
-head = TrackerData.read_stait(fname_head);
-controllerRight = TrackerData.read_stait(fname_controller_right);
+head = TrackerSeries.read_stait(fname_head);
+controllerRight = TrackerSeries.read_stait(fname_controller_right);
 
-% Running .check_data on TrackerData will ensure that the data contain all
-% required data streams in the TrackerData STAIT Level01 definition. This
+% Running .check_data on TrackerSeries will ensure that the data contain all
+% required data streams in the TrackerSeries STAIT Level01 definition. This
 % is an example of running a Class Method. Class methods allow you to run
 % predefined processes on the data. This can include checking data
 % attributes, processing data and creating a new copy, and modifying the
@@ -51,13 +51,13 @@ controllerRight = TrackerData.read_stait(fname_controller_right);
 head.check_data;
 
 %% Loading Gaze Data
-% Data that represent agent gaze can be loaded as a GazeData object.
-% GazeData is a subclass of TimeSeries and inherits its properties.
-% GazeData adds additional methods related to the analysis of gaze. Here
-% the combined gaze data from a VR headset are loaded as GazeData.
-gaze = GazeData.read_stait(fname_gaze_main);
+% Data that represent agent gaze can be loaded as a GazeOriginSeries object.
+% GazeOriginSeries is a subclass of TimeSeries and inherits its properties.
+% GazeOriginSeries adds additional methods related to the analysis of gaze. Here
+% the combined gaze data from a VR headset are loaded as GazeOriginSeries.
+gaze = GazeOriginSeries.read_stait(fname_gaze_main);
 
-% GazeData also has a .check_data method:
+% GazeOriginSeries also has a .check_data method:
 gaze.check_data;
 
 
