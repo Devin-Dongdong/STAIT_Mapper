@@ -17,7 +17,7 @@ import numpy as np
 from scipy import interpolate
 import glob
 import os
-
+import re
 
 # %%
 def metadata_noraxon():
@@ -31,7 +31,7 @@ def metadata_noraxon():
 
 
 def read_noraxon_csv(fpath):
-    df = pd.read_csv(fpath, header=4)
+    df = pd.read_csv(fpath, header=2)
 
     return df
 
@@ -104,6 +104,182 @@ def addServerTime_Noraxon(df_noraxon, df_xdf, df_time_map):
 
     return df_noraxon
 
+def split_noraxon_ultium_full(df_raw):
+    # %%
+    df = df_raw.copy()
+    time = df['time'].copy()
+
+    # Clean up column names
+    def rename_right_left(col_name):
+        if 'left' in col_name:
+            match = re.search(r"([^-]+) left", col_name)
+            if match is not None:
+                col_name = col_name.replace(match.group(1) + " left", "left " + match.group(1))
+        elif 'right' in col_name:
+            match = re.search(r"([^-]+) right", col_name)
+            if match is not None:
+                col_name = col_name.replace(match.group(1) + " right", "right " + match.group(1))
+
+        return col_name
+
+    df.rename(columns=lambda x: x.replace('LT','left'), inplace=True)
+    df.rename(columns=lambda x: x.replace('RT','right'), inplace=True)
+    df.rename(columns=str.lower, inplace=True)
+    df.rename(columns=lambda x: x.replace('noraxon myomotion-',''), inplace=True)
+    df.rename(columns=lambda x: x.replace(' (mg)', ''), inplace=True)
+    df.rename(columns=lambda x: x.replace(' (mgauss)', ''), inplace=True)
+    df.rename(columns=lambda x: x.replace(' (deg/s)', ''), inplace=True)
+    df.rename(columns=lambda x: x.replace(' (deg)', ''), inplace=True)
+    df.rename(columns=lambda x: x.replace(' (mm)', ''), inplace=True)
+    df.columns = df.columns.map(rename_right_left)
+    df.rename(columns=lambda x: x.replace(' ', '_'), inplace=True)
+
+    # Correct naming mismatch
+    df.rename(columns=lambda x: x.replace('pelvic_course', 'pelvis_course'), inplace=True)
+    df.rename(columns=lambda x: x.replace('pelvic_pitch', 'pelvis_pitch'), inplace=True)
+    df.rename(columns=lambda x: x.replace('pelvic_roll', 'pelvis_roll'), inplace=True)
+
+    # %% Segments
+    # Select Columns from the 'Segments' category
+    df_segments = df.filter(regex='segments').copy()
+    df.drop(columns=df_segments.columns, inplace=True)
+
+    # Get the names of segments in this dataset (ex Head, Foot LT, etc.)
+    col_segments = df_segments.columns
+    list_segments = [re.search(r"-([^-]+)-", x).group(1) for x in col_segments]
+    list_segments = list(set(list_segments))
+
+    # Create a DataAttributes Dict for segment data
+    attributes_segment = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'orientation_x': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_y': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_z': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_w': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'acceleration_x': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'acceleration_y': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'acceleration_z': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'gyroscope_x': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]},
+                          'gyroscope_y': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]},
+                          'gyroscope_z': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]},
+                          'magnetometer_x': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-180, 180]},
+                          'magnetometer_y': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-180, 180]},
+                          'magnetometer_z': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}
+                          }
+
+    # Split data for each segment into a separate dataframe - use dict to organize them by segment name
+    dict_segments = dict()
+    for segment in list_segments:
+        # Split data for this segment and drop from df_segments
+        dict_segments['imu_local_'+segment] = df_segments.filter(regex=segment).copy()
+        df_segments.drop(columns=dict_segments['imu_local_'+segment].columns, inplace=True)
+
+        # Clean up column names to standard imu column names
+        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace('segments-',''), inplace=True)
+        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace(segment + '-',''), inplace=True)
+        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace('-', '_'), inplace=True)
+        dict_segments['imu_local_'+segment].rename(columns=str.lower, inplace=True)
+
+        # Append time column
+        dict_segments['imu_local_'+segment].insert(0, 'time', time)
+
+        # Add DataAttributes to attrs (Metadata)
+        dict_segments['imu_local_'+segment].attrs['DataAttributes'] = attributes_segment
+
+    # %% Foot Contact
+    df_foot_contact = df.filter(regex='contact').copy()
+    df.drop(columns=df_foot_contact.columns, inplace=True)
+    df_foot_contact.insert(0, 'time', time)
+
+    attributes_foot_contact = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'left_contact': {'Units': np.nan, 'Manifold': 'boolean', 'Domain': [0, 1]},
+                          'right_contact': {'Units': np.nan, 'Manifold': 'boolean', 'Domain': [0, 1]},
+                          }
+    df_foot_contact.attrs['DataAttributes'] = attributes_foot_contact
+
+    # %% Trajectories
+    df_trajectories = df.filter(regex='trajectories').copy()
+    df.drop(columns=df_trajectories.columns, inplace=True)
+    df_trajectories.rename(columns=lambda x: x.replace('trajectories-',''), inplace=True)
+    df_trajectories.rename(columns=lambda x: x.replace('-', '_'), inplace=True)
+    df_trajectories.insert(0, 'time', time)
+
+    # Create and add DataAttributes for trajectories
+    attributes_trajectories = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}}
+    col_names = df_trajectories.columns[df_trajectories.columns != 'time']
+
+    for col in col_names:
+        attributes_trajectories[col] = {'Units': 'mm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}
+
+    df_trajectories.attrs['DataAttributes'] = attributes_trajectories
+
+    # %% Joints
+    strmatch_joints = 'joints|tilt|rotation|axial|radial|adduction|abduction|flexion|supination|inversion'
+    df_joints = df.filter(regex=strmatch_joints).copy()
+    df.drop(columns=df_joints.columns, inplace=True)
+    df_joints.rename(columns=lambda x: x.replace('joints-',''), inplace=True)
+    df_joints.insert(0, 'time', time)
+
+    # Create and add DataAttributes for Joints
+    attributes_joints = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}}
+    col_names = df_joints.columns[df_joints.columns != 'time']
+
+    for col in col_names:
+        attributes_joints[col] = {'Units': 'deg', 'Manifold': 'circular', 'Domain': [-180, 180]}
+
+    df_joints.attrs['DataAttributes'] = attributes_joints
+
+    # %% Body Orientation
+    df_body_orientation = df.filter(regex='body_orientation').copy()
+    df.drop(columns=df_body_orientation.columns, inplace=True)
+    df_body_orientation.rename(columns=lambda x: x.replace('body_',''), inplace=True)
+    df_body_orientation.rename(columns=lambda x: x.replace('-', '_'), inplace=True)
+    df_body_orientation.insert(0, 'time', time)
+
+    attributes_orientation = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'orientation_x': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_y': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_z': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_w': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]}}
+
+    df_body_orientation.attrs['DataAttributes'] = attributes_orientation
+
+    # %% Measures from individual sensors in world-coordinates
+    df_imu_world = df.filter(regex='.+accel_sensor.+|.+course|.+pitch|.+roll').copy()
+    df.drop(columns=df_imu_world.columns, inplace=True)
+
+    # Split data for each sensor into a separate dataframe
+    col_imu_world = df_imu_world.filter(regex='.+accel_sensor_x').columns
+    list_imu = [re.search(r"([^-]+)_accel_sensor_x", x).group(1) for x in col_imu_world]
+
+    attributes_imu_world = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'acceleration_x': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'acceleration_y': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'acceleration_z': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                          'course': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]},
+                          'pitch': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]},
+                          'roll': {'Units': 'deg/s', 'Manifold': 'circular', 'Domain': [-180, 180]}
+                          }
+
+    dict_imu_world = dict()
+    for imu in list_imu:
+        dict_imu_world['imu_world_'+imu] = df_imu_world.filter(regex=imu).copy()
+        df_imu_world.drop(columns=dict_imu_world['imu_world_'+imu].columns, inplace=True)
+
+        dict_imu_world['imu_world_'+imu].rename(columns=lambda x: x.replace(imu+'_', ''), inplace=True)
+        dict_imu_world['imu_world_'+imu].rename(columns=lambda x: x.replace('accel_sensor','acceleration'), inplace=True)
+        # dict_imu_world[imu].rename(columns=lambda x: x.replace(' ', '_'), inplace=True)
+
+        dict_imu_world['imu_world_'+imu].insert(0, 'time', time)
+
+        dict_imu_world['imu_world_'+imu].attrs['DataAttributes'] = attributes_imu_world
+
+    # Combine and return all dataframes
+    dict_noraxon_data = dict_imu_world | dict_segments
+    dict_noraxon_data['body_orientation'] = df_body_orientation
+    dict_noraxon_data['foot_contact'] = df_foot_contact
+    dict_noraxon_data['joints'] = df_joints
+
+    return dict_noraxon_data
 
 def split_noraxon_ultium(df_raw):
     df = df_raw.copy()
@@ -263,12 +439,18 @@ def sync_imu_xdf(dir_imu, sync_chan_imu, time_chan_imu, dir_xdf, sync_stream_xdf
     for rec in list_matched_rec:
         fpath_xdf = os.path.join(dir_xdf, rec + '.xdf')
         df_xdf = swg.read_xdf(fpath=fpath_xdf, load_streams=[sync_stream_xdf])
+        # If xdf sync channel is empty, skip to next recording
+        # FIXME - implement this check in get_servertime_noraxon, return an error that is handled by skipping recording
+        if len(df_xdf[sync_stream_xdf]) == 0:
+            continue
+
         sync_digital = df_xdf[sync_stream_xdf]
         time_digital = sync_digital['time_stamps']
         signal_digital = sync_digital['Channel1']
 
         fpath_imu = os.path.join(dir_imu, rec + '.csv')
         df_noraxon = read_noraxon_csv(fpath_imu)
+
         sync_analog = df_noraxon[[sync_chan_imu, time_chan_imu]]
         time_analog = sync_analog[time_chan_imu]
         signal_analog = sync_analog[sync_chan_imu]

@@ -11,11 +11,18 @@ import stait.wrangling.general as swg
 # sync_stream_xdf = 'SerialPort'
 
 # %% Study
+# dir_raw = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/raw/'
+# dir_level00 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level00_test/'
+#
+# sync_chan_imu = 'Ultium Motion.Switch 1,On'
+# time_chan_imu = 'Time,s'
+# sync_stream_xdf = 'arduino'
+
+# %% Study
 dir_raw = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/raw/'
 dir_level00 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level00_test/'
-
-sync_chan_imu = 'Ultium Motion.Switch 1,On'
-time_chan_imu = 'Time,s'
+sync_chan_imu = 'Ultium Motion.Switch 1 (On)'
+time_chan_imu = 'time'
 sync_stream_xdf = 'arduino'
 
 # %%
@@ -32,7 +39,7 @@ metadata_quest['Description'] = 'Rooftop STRIKE stress test'
 metadata_quest['Time Scalar'] = time_scalar
 
 metadata_noraxon = noraxon.metadata_noraxon()
-metadata_noraxon['Device Software Version'] = '67.0.0.649.356.621314310'
+metadata_noraxon['Device Software Version'] = ''
 metadata_noraxon['Origin Location'] = '39' + chr(176) + '27\'35\"N 76' + chr(176) + '6\'15\"W'
 metadata_noraxon['Origin Heading'] = '17' + chr(176) + 'N'
 metadata_noraxon['Project'] = 'Rooftop STRIKE'
@@ -64,7 +71,7 @@ for sub in list_sub:
 
     # Split IMU data into joint and sensor measures - store in dict
     # dict_level00_imu = noraxon.split_noraxon(level00_imu)
-    dict_level00_imu = noraxon.split_noraxon_ultium(level00_imu)
+    dict_level00_imu = noraxon.split_noraxon_ultium_full(level00_imu)
 
     # Wrangle Head Tracking Data
     level00_head = meta_quest.wrangle_head(dir_dump=dir_dump, time_map=time_map, metadata=metadata_quest)
@@ -89,6 +96,9 @@ for sub in list_sub:
     list_data = [level00_head, level00_gaze_main, level00_gaze_left,
                  level00_gaze_right, level00_controller_left,
                  level00_controller_right] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
+
+    # list_data = [level00_head, level00_controller_left,
+    #              level00_controller_right] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
 
     t0 = level00_head['time'][0]
     uetack.align_epoch(list_data, time_map, time_scalar)
