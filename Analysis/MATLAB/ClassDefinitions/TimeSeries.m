@@ -143,7 +143,8 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
     % Accessible to this class definition, subclass definitions, user
     methods (Access = public)
         function obj = TimeSeries(Data, Metadata, IsAnomalous, IsMissing, DataAttributes, History)
-            % FIXME - assert types
+            % FIXME - assert types, ensure TimeSeries is built from
+            % TimeSeriesBuilder
             obj.Data = Data;
             obj.Metadata = Metadata;
             obj.IsAnomalous = IsAnomalous;
