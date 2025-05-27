@@ -1,7 +1,7 @@
 # Spatio-Temporal Agent Inference Toolkit (STAIT)
 
 Welcome to the Spatio-Temporal Agent Inference Toolkit (STAIT) !
-Head over to the WIKI to learn more. 
+Head over to the [Wiki](https://gitlab.sitcore.net/VisualSearch/STAIT/-/wikis/home) to learn more. 
 
 
 ## Description
