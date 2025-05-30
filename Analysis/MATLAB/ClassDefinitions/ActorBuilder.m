@@ -35,7 +35,7 @@ classdef ActorBuilder < handle
         end
 
         function actor = build(obj)
-            actor = Actor(obj);
+            actor = Actor(obj.Attributes, obj.State, obj.Possessions, obj.Owner, obj.Data);
         end
     end
 
