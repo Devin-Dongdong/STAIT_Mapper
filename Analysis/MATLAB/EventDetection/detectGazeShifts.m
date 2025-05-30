@@ -28,6 +28,9 @@ for i = 1:length(eyeVel)
     velMag(i) = norm(eyeVel(i,:));
 end
 
+% Compute velocity magnitude
+velMag = rad2deg(velMag);
+
 % Detect rotation events
 [startTime, stopTime] = detectVelocityEvents(velMag, time, cfg.minEventDuration, cfg.maxEventDuration, cfg.velThresh);
 
