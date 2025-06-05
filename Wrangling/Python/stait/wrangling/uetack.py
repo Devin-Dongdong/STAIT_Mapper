@@ -205,8 +205,12 @@ def align_epoch(list_data, time_map, time_scalar):
 def utc_to_servertime(time_utc, time_map):
     time_datetime = pd.to_datetime(time_utc, format='ISO8601')
 
+
     # timeStamp = timeSeries.apply(lambda x: x.timestamp())
     time_posix = time_datetime.apply(lambda x: x.timestamp() if not pd.isnull(x) else 0)
 
     time_server = np.interp(time_posix, time_map['posix_time'], time_map['server_time'])
+    # FIXME - Keep null value consistent across all data
+    time_server[pd.isnull(time_utc)] = np.nan
+    time_server[time_utc=='NAN'] = np.nan
     return time_server
