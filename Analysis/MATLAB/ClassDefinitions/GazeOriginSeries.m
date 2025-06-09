@@ -116,7 +116,7 @@ classdef GazeOriginSeries < TimeSeries
           %   config structure containing filter parameters
           %
           %   cfg.minEventDuration = 0.05;
-          %   cfg.velThresh = 1.5;
+          %   cfg.velThresh = 30; %deg/s
           %   cfg.maxEventDuration = 3;
           %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
           %   cfg.sgLength = 0.2;
@@ -127,7 +127,7 @@ classdef GazeOriginSeries < TimeSeries
           if nargin < 2
 
               cfg.minEventDuration = 0.05;
-              cfg.velThresh = 1.5;
+              cfg.velThresh = 30; %deg/s
               cfg.maxEventDuration = 3;
               cfg.applySG = true;
               cfg.sgLength = 0.2;
@@ -178,7 +178,7 @@ classdef GazeOriginSeries < TimeSeries
           if nargin < 2
 
               cfg.minEventDuration = 0.2; % in seconds
-              cfg.velThresh = 10; % deg/s
+              cfg.velThresh = 30; % deg/s
               cfg.maxEventDuration = 2; % in seconds
               cfg.applySG = true;
               cfg.sgLength = 0.2;
