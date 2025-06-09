@@ -463,5 +463,6 @@ def sync_imu_xdf(dir_imu, sync_chan_imu, time_chan_imu, dir_xdf, sync_stream_xdf
 
     df_imu = pd.concat(df_imu, ignore_index=True)
     df_imu['time'] = df_imu['time'] * metadata['Timescaler']
+    df_imu.attrs['OriginalSampleRate'] = np.median(1 / np.diff(df_imu['time']/metadata['Timescaler']))
 
     return df_imu
