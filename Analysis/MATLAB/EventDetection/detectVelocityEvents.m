@@ -4,7 +4,7 @@
 % Contributors: Mike Nonte
 
 %%
-function [startTimes, stopTimes] = detectVelocityEvents(velMag, time, minEventDuration, maxEventDuration, velThresh)
+function [startTimes, stopTimes, eventOnsetIdx, eventOffsetIdx] = detectVelocityEvents(velMag, time, minEventDuration, maxEventDuration, velThresh)
 %% detectVelocityEvents.m
 % Inputs
 % velMag - magnitude of velocity waveform

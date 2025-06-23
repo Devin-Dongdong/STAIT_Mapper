@@ -30,6 +30,12 @@ classdef ActorCollection < matlab.mixin.Copyable
             obj.Collection = [];
         end
 
+        function ac = filter(obj, logic_fn)
+            ac = copy(obj);
+            idx = arrayfun(logic_fn, ac.Collection);
+            ac.Collection = ac.Collection(idx);
+        end
+
         function ac = filter_by_attributes(obj, field_name, logic_fn)
             ac = copy(obj);
             list_attr = [ac.Collection(:).Attributes];

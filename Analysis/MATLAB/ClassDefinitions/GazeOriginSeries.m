@@ -93,9 +93,12 @@ classdef GazeOriginSeries < TimeSeries
           DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
               'VariableNames', horizon_table.Properties.VariableNames);
           % create isMissing for new data
-          missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
-          missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
-
+          if istable(ts.IsMissing)
+            missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
+            missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
+          else
+              missing_table = NaN;
+          end
           % Create a new ts to hold horizon data
           ts_horizon = TimeSeriesBuilder();
           ts_horizon.add_Data(horizon_table)...
