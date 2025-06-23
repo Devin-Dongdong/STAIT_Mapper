@@ -27,7 +27,7 @@ sync_stream_xdf = 'arduino'
 
 # %%
 list_sub = next(os.walk(dir_raw))[1]
-time_scalar = 1e3
+time_scaler = 1e3
 
 # %% Set up metadata for this data collection
 metadata_quest = meta_quest.metadata_quest()
@@ -36,7 +36,7 @@ metadata_quest['Origin Location'] = '39' + chr(176) + '27\'35\"N 76' + chr(176) 
 metadata_quest['Origin Heading'] = '17' + chr(176) + 'N'
 metadata_quest['Project'] = 'Rooftop STRIKE'
 metadata_quest['Description'] = 'Rooftop STRIKE stress test'
-metadata_quest['Time Scalar'] = time_scalar
+metadata_quest['Timescalerr'] = time_scaler
 
 metadata_noraxon = noraxon.metadata_noraxon()
 metadata_noraxon['Device Software Version'] = ''
@@ -44,7 +44,7 @@ metadata_noraxon['Origin Location'] = '39' + chr(176) + '27\'35\"N 76' + chr(176
 metadata_noraxon['Origin Heading'] = '17' + chr(176) + 'N'
 metadata_noraxon['Project'] = 'Rooftop STRIKE'
 metadata_noraxon['Description'] = 'Rooftop STRIKE stress test'
-metadata_noraxon['Time Scalar'] = time_scalar
+metadata_noraxon['Timescaler'] = time_scaler
 
 # %%
 for sub in list_sub:
@@ -90,7 +90,7 @@ for sub in list_sub:
                                                                                        metadata=metadata_quest)
 
     # Wrangle all JSON dump files
-    dict_level00_json = uetack.load_json_dump(dir_dump, time_map, time_scalar)
+    dict_level00_json = uetack.load_json_dump(dir_dump, time_map, time_scaler)
 
     # Find earliest timepoint, set as time epoch, correct timestamps where present
     list_data = [level00_head, level00_gaze_main, level00_gaze_left,
@@ -101,10 +101,10 @@ for sub in list_sub:
     #              level00_controller_right] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
 
     t0 = level00_head['time'][0]
-    uetack.align_epoch(list_data, time_map, time_scalar)
+    uetack.align_epoch(list_data, time_map, time_scaler)
     t1 = level00_head['time'][0]
     offset = t0 - t1
-    time_map['stait_time'] = time_map['server_time'] * time_scalar - offset
+    time_map['stait_time'] = time_map['server_time'] * time_scaler - offset
 
     # Save Data
     swg.write_stait(level00_head, os.path.join(dir_save, 'vr_head'))

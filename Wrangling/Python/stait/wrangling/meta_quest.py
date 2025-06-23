@@ -122,7 +122,7 @@ def raw_to_level00_head(raw=None, metadata=None):
                           }
 
     level00.attrs = metadata
-    level00.attrs['Raw Sample Rate'] = np.median(1 / np.diff(level00['time'] / time_scaler))
+    level00.attrs['OriginalSampleRate'] = np.median(1 / np.diff(level00['time'] / time_scaler))
     level00.attrs['DataAttributes'] = attributes_tracker
 
     return level00
@@ -148,7 +148,6 @@ def raw_to_level00_gaze(raw=None, metadata=None):
     level00['direction_y'] = -(raw['trace_impact_y'] - raw['trace_start_y']) / raw['trace_distance']
     level00['direction_z'] = (raw['trace_impact_z'] - raw['trace_start_z']) / raw['trace_distance']
 
-    level00.attrs = metadata
     attributes_gaze = {'time': {'Units': 's', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                        'location_x': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                        'location_y': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
@@ -157,6 +156,9 @@ def raw_to_level00_gaze(raw=None, metadata=None):
                        'direction_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
                        'direction_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
                        }
+
+    level00.attrs = metadata
+    level00.attrs['OriginalSampleRate'] = np.median(1 / np.diff(level00['time'] / time_scaler))
     level00.attrs['DataAttributes'] = attributes_gaze
 
     return level00
@@ -255,6 +257,7 @@ def raw_to_level00_one_controller(raw_controller, df_pawn, metadata):
 
     level00_controller.attrs = metadata
     level00_controller.attrs['DataAttributes'] = attributes_tracker
+    level00_controller.attrs['OriginalSampleRate'] = np.median(1 / np.diff(level00_controller.time/metadata['Timescaler']))
 
     return level00_controller
 
@@ -262,14 +265,15 @@ def raw_to_level00_one_controller(raw_controller, df_pawn, metadata):
 def raw_to_level00_trace(raw_trace, metadata):
     level00_trace = raw_trace.copy()
 
-    time_scalar = metadata['Time Scalar']
-    level00_trace['time'] = level00_trace['server_time'] * time_scalar
+    time_scaler = metadata['Timescaler']
+    level00_trace['time'] = level00_trace['server_time'] * time_scaler
 
     level00_trace['trace_start_y'] *= -1
     level00_trace['trace_impact_y'] *= -1
     level00_trace['trace_end_y'] *= -1
 
     level00_trace.attrs = metadata
+    level00_trace.attrs['OriginalSampleRate'] = np.median(1 / np.diff(level00_trace['time'] / time_scaler))
 
     return level00_trace
 
