@@ -19,8 +19,9 @@ import stait.wrangling.general as swg
 # sync_stream_xdf = 'arduino'
 
 # %% Study
-dir_raw = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/raw/'
-dir_level00 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level00_test/'
+dir_root = 'C:/Users/mnonte/data/STRIKE/Study'
+dir_raw = os.path.join(dir_root, 'raw')
+dir_level00 = os.path.join(dir_root, 'level00')
 sync_chan_imu = 'Ultium Motion.Switch 1 (On)'
 time_chan_imu = 'time'
 sync_stream_xdf = 'arduino'
@@ -92,10 +93,13 @@ for sub in list_sub:
     # Wrangle all JSON dump files
     dict_level00_json = uetack.load_json_dump(dir_dump, time_map, time_scaler)
 
+    # Wrangle actors.json and combine with actor_lifetimes.tsv to add despawn time
+    actors = uetack.load_actors_dump(dir_dump, time_map, time_scaler)
+
     # Find earliest timepoint, set as time epoch, correct timestamps where present
     list_data = [level00_head, level00_gaze_main, level00_gaze_left,
                  level00_gaze_right, level00_controller_left,
-                 level00_controller_right] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
+                 level00_controller_right, actors] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
 
     # list_data = [level00_head, level00_controller_left,
     #              level00_controller_right] + list(dict_level00_imu.values()) + list(dict_level00_json.values())
@@ -105,6 +109,12 @@ for sub in list_sub:
     t1 = level00_head['time'][0]
     offset = t0 - t1
     time_map['stait_time'] = time_map['server_time'] * time_scaler - offset
+
+    # Convert actors dataframe into STAIT ActorCollection
+    actor_collection = uetack.actors_dump_to_ActorCollection(actors)
+
+    # Write ActorCollection to file
+    actor_collection.write_expanded(os.path.join(dir_save, 'Actors'))
 
     # Save Data
     swg.write_stait(level00_head, os.path.join(dir_save, 'vr_head'))

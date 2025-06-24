@@ -18,6 +18,9 @@ import numpy as np
 import re
 import pathlib
 from datetime import datetime as dt
+import json
+import stait.structures
+from stait.structures.Actor import Actor, ActorBuilder, ActorCollection
 
 
 # %%
@@ -102,6 +105,98 @@ def load_time_map(dir_dump=''):
 
     return time_map
 
+def load_actors_dump(dir_dump, time_map, time_scaler):
+    list_recording = os.listdir(dir_dump)
+    list_df = []
+
+    for recording in list_recording:
+        dir_recording = os.path.join(dir_dump, recording)
+        dir_unreal = os.path.join(dir_recording, 'unreal')
+
+        path_lifetimes = os.path.join(dir_unreal, 'actor_lifetimes.tsv')
+        path_actor = os.path.join(dir_unreal, 'actors.json')
+
+        jsonData = swg.read_json(path_actor)
+        df = expand_json_dump(jsonData)
+
+        lifetimes = pd.read_csv(path_lifetimes, sep='\t')
+
+        n_actors = len(df)
+        df['destroyed_utc'] = np.full(n_actors, 'NAN')
+
+        list_id = list(lifetimes['actor_id'])
+
+        for i, id in enumerate(list_id):
+            idx_id = df['id'] == id
+            if any(list(idx_id)):
+                df.loc[idx_id, 'destroyed_utc'] = lifetimes.loc[i, 'destroyed_utc']
+
+        list_df.append(df)
+
+    actors = pd.concat(list_df, axis=0, ignore_index=True)
+
+    # Resolve missing destroyed times
+    list_session = actors['session_id'].unique()
+    idx_nan = actors['destroyed_utc'] == 'NAN'
+    for session in list_session:
+        idx_session = actors['session_id'] == session
+        last_utc_time = np.max(df.loc[idx_session, 'destroyed_utc'])
+        idx_missing = idx_nan & idx_session
+        actors.loc[idx_missing, 'destroyed_utc'] = last_utc_time
+
+    actors['spawn_server_time'] = time_scaler * utc_to_servertime(actors['utc'], time_map)
+    actors['despawn_server_time'] = time_scaler * utc_to_servertime(actors['destroyed_utc'], time_map)
+
+    idx_invalid = actors['despawn_server_time'] < actors['spawn_server_time']
+    actors.loc[idx_invalid, 'despawn_server_time'] = np.nan
+
+    return actors
+
+
+
+def actors_dump_to_ActorCollection(actors):
+    list_id = actors['id'].unique()
+
+    n_actors = len(actors)
+    collection = []
+    for idx_row in range(n_actors):
+        actor_builder = ActorBuilder()
+
+        Attributes = {'id': actors['id'][idx_row],
+                      'name': actors['name'][idx_row],
+                      'session_id': actors['session_id'][idx_row],
+                      'spawn_location_x': actors['spawn_location_x'][idx_row],
+                      'spawn_location_y': -actors['spawn_location_y'][idx_row],
+                      'spawn_location_z': actors['spawn_location_z'][idx_row],
+                      'spawn_forward_x': actors['spawn_forward_x'][idx_row],
+                      'spawn_forward_y': -actors['spawn_forward_y'][idx_row],
+                      'spawn_forward_z': actors['spawn_forward_z'][idx_row],
+                      'spawn_left_x': -actors['spawn_right_x'][idx_row],
+                      'spawn_left_y': actors['spawn_right_y'][idx_row],
+                      'spawn_left_z': -actors['spawn_right_z'][idx_row],
+                      'spawn_up_x': actors['spawn_up_x'][idx_row],
+                      'spawn_up_y': -actors['spawn_up_y'][idx_row],
+                      'spawn_up_z': actors['spawn_up_z'][idx_row],
+                      'spawn_time': actors['spawn_server_time'][idx_row],
+                      'despawn_time': actors['despawn_server_time'][idx_row]
+                      }
+
+        State = dict()
+        spawn = pd.DataFrame()
+        spawn['value'] = ['despawned', 'spawned', 'despawned']
+        spawn['start_time'] = [0, Attributes['spawn_time'], Attributes['despawn_time']]
+        spawn['stop_time'] = [Attributes['spawn_time'], Attributes['despawn_time'],
+                              np.max(actors['despawn_server_time'])]
+        State['spawn'] = spawn
+
+        actor_builder.set_attributes(Attributes)
+        actor_builder.set_state(State)
+
+        new_actor = actor_builder.build()
+        collection.append(new_actor)
+
+    actor_collection = ActorCollection(collection)
+    return actor_collection
 
 def load_json_dump(dir_dump, time_map, time_scaler):
     print('combining dump data')
@@ -156,7 +251,6 @@ def load_json_dump(dir_dump, time_map, time_scaler):
             jsonDict[key]['time'] = utc_to_servertime(jsonDict[key]['utc'], time_map) * time_scaler
 
     return jsonDict
-
 
 def expand_json_dump(jsonData):
     exDict = [expand_dict(d) for d in jsonData]
