@@ -1,3 +1,14 @@
+%% ActorBuilder.m
+% ActorBuilder seperates Actor class construction from the
+% Actor class definition. This simplifies the process of creating a
+% new instance of Actor
+%
+% Example Use -
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
+% number W911QX21D0004
+% Contributors: Mike Nonte
+
 classdef ActorBuilder < handle
     properties
         Attributes = []
@@ -7,8 +18,36 @@ classdef ActorBuilder < handle
         Data = []
     end
 
+    %%
+    methods (Static)
+        function new_builder = read_expanded(fpath)
+            1;
+            Attributes = read_json(fullfile(fpath, 'attributes.json'));
+
+            path_state = fullfile(fpath, 'State');
+            list_state = dir([path_state, '*.pqt']);
+            list_state = {list_state(:).name}';
+
+            State = [];
+            for idx_state = 1:length(list_state)
+                State.(list_state{idx_state}) = parquetread(fullfile(path_state, [list_state{idx_state}, '.pqt']));
+            end
+
+            new_builder = ActorBuilder() ...
+                            .add_Attributes(Attributes) ...
+                            .add_State(State);
+
+        end
+    end
+
+    %%
     methods (Access = public)
         function obj = ActorBuilder()
+            obj.Attributes = nan;
+            obj.State = nan;
+            obj.Possessions = nan;
+            obj.Owner = nan;
+            obj.Data = nan;
 
         end
 
@@ -39,5 +78,15 @@ classdef ActorBuilder < handle
         end
     end
 
+    %%
+    methods (Access = protected, Static = true)
+        function json_data = read_json(fpath)
+            fid = fopen(fpath);
+            raw = fread(fid,inf);
+            str = char(raw');
+            fclose(fid);
+            json_data = jsondecode(str);
+        end 
+    end
 
 end

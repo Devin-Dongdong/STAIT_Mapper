@@ -3,6 +3,22 @@ classdef ActorCollection < matlab.mixin.Copyable
         Collection
     end
     
+    %% Public Static Methods
+    methods (Access = public, Static = true)
+        function actor_collection = read_expanded(fpath)
+            list_actor = dir(fpath);
+            list_actor = {list_actor(3:end).name}';
+
+            actor_collection = ActorCollection();
+            for idx_actor = 1:length(list_actor)
+                new_actor = Actor.read_expanded(fullfile(fpath, list_actor{idx_actor}));
+                actor_collection = actor_collection.add(new_actor);
+            end
+        end
+    end
+
+
+    %%
     methods (Access = protected)
         function tbl = to_table(obj)
             ac = copy(obj);
@@ -39,8 +55,13 @@ classdef ActorCollection < matlab.mixin.Copyable
         function ac = filter_by_attributes(obj, field_name, logic_fn)
             ac = copy(obj);
             list_attr = [ac.Collection(:).Attributes];
-            list_field = [list_attr(:).(field_name)];
-            idx = arrayfun(logic_fn, list_field);
+            % TODO - Detect properties of column and apply arrayfun vs.
+            % cellfun based on result
+            
+            % list_field = [list_attr(:).(field_name)];
+            % idx = arrayfun(logic_fn, list_field);
+            list_field = {list_attr(:).(field_name)};
+            idx = cellfun(logic_fn, list_field);
             ac.Collection = ac.Collection(idx);
         end
 

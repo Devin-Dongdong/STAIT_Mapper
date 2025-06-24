@@ -1,3 +1,15 @@
+%% Actor.m
+% Actor represents any discrete entity in the experiment. This can include
+% objects in the environment, human participants, non-human agents. This
+% class collects TimeSeries relevant to the entity as well as permanent
+% (Attributes) and transient (State) properties of the entity.
+%
+% Example Use -
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
+% number W911QX21D0004
+% Contributors: Mike Nonte
+
 classdef Actor < matlab.mixin.Copyable
     properties (GetAccess = public, SetAccess = protected)
         Attributes % Properties of this actor that never change (ex: id)
@@ -7,6 +19,18 @@ classdef Actor < matlab.mixin.Copyable
         Data % TimeSeries describing this actor - TODO - find more descriptive name
     end
 
+    %% Public Static Methods
+    methods (Access = public, Static = true)
+        
+        % Read an actor from the "expanded" format (one folder per actor
+        % containing a folder of State tables (.pqt) and a .json containing
+        % Attributes
+        function actor = read_expanded(fpath)
+            actor = ActorBuilder.read_expanded(fpath).build();
+        end
+    end
+
+    %% Public Methods
     methods (Access = public)
         function obj = Actor(Attributes, State, Posessions, Owner, Data)
             obj.Attributes = Attributes;
