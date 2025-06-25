@@ -1,3 +1,12 @@
+%% ActorCollection.m
+% ActorCollection stores multiple Actors and allows for filtering of Actors
+%
+% Example Use -
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
+% number W911QX21D0004
+% Contributors: Mike Nonte
+
 classdef ActorCollection < matlab.mixin.Copyable
     properties
         Collection
@@ -17,8 +26,7 @@ classdef ActorCollection < matlab.mixin.Copyable
         end
     end
 
-
-    %%
+    %% Protected Methods
     methods (Access = protected)
         function tbl = to_table(obj)
             ac = copy(obj);
@@ -36,11 +44,10 @@ classdef ActorCollection < matlab.mixin.Copyable
                 tbl.(col_names{idx_actor}) = this_collection(idx_actor).to_table;
             end
             tbl = struct2table(tbl);
-            1;
 
         end
     end
-
+    %% Public Methods
     methods (Access = public)
         function obj = ActorCollection()
             obj.Collection = [];
@@ -66,10 +73,11 @@ classdef ActorCollection < matlab.mixin.Copyable
         end
 
         function ac = add(obj, actor)
+            new_actor = copy(actor);
             ac = copy(obj);
             assert(isa(actor, 'Actor'), 'Only Actor objects can be added to an Actor Collection.')
 
-            ac.Collection = [ac.Collection, actor];
+            ac.Collection = [ac.Collection, new_actor];
         end
 
         function obj = drop(obj, idx_drop)
