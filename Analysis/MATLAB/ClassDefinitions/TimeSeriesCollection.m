@@ -21,7 +21,6 @@ classdef TimeSeriesCollection < matlab.mixin.Copyable
 
         function tsc = add(obj, ts)
             assert(isa(ts, 'TimeSeries'), 'Only TimeSeries objects can be added to a TimeSeries Collection.')
-            % FIXME - create a copy of tsc to modify and return
             tsc = copy(obj);
             tsc.Collection = [tsc.Collection, {ts}];
 
