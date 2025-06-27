@@ -25,12 +25,13 @@ classdef ActorBuilder < handle
             Attributes = read_json(fullfile(fpath, 'attributes.json'));
 
             path_state = fullfile(fpath, 'State');
-            list_state = dir([path_state, '*.pqt']);
+            list_state = dir([path_state, '/*.pqt']);
             list_state = {list_state(:).name}';
 
             State = [];
             for idx_state = 1:length(list_state)
-                State.(list_state{idx_state}) = parquetread(fullfile(path_state, [list_state{idx_state}, '.pqt']));
+                field_name = strrep(list_state{idx_state}, '.pqt', '');
+                State.(field_name) = parquetread(fullfile(path_state, [list_state{idx_state}]));
             end
 
             new_builder = ActorBuilder() ...
