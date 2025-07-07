@@ -1,6 +1,7 @@
 restoredefaultpath
 addpath(genpath('C:\Users\mnonte\Documents\MATLAB\git\STAIT\Analysis\MATLAB'))
 
+
 %%
 close all
 clear
@@ -65,7 +66,7 @@ head = TrackerSeries.read_stait(path_head);
 subject_location = [head.Data.location_x, head.Data.location_y, head.Data.location_z];
 
 % Run the filter
-threshold = 1*100; % 10m threshold (expressed in cm)
+threshold = 30*100; % 10m threshold (expressed in cm)
 npcs_close = npcs.filter(@(x) find_actors_in_range(x, subject_location, threshold));
 
 %% Example 5 - Chaining filters
@@ -76,6 +77,14 @@ npcs_close = npcs.filter(@(x) find_actors_in_range(x, subject_location, threshol
 npcs_front_right_quadrant = my_actor_collection.filter_by_attributes('name', fn_handle) ...
                                                .filter_by_attributes('spawn_location_x', @(x) x>0) ...
                                                .filter_by_attributes('spawn_location_y', @(x) x>0);
+
+
+%% Example 6 - Use .describe() to Create ActorCollection Summaries
+% The .describe method generates tables summarizing the contents of
+% Attributes and Events for an ActorCollection. If only one of these is
+% needed, the summary table can be generated directly using
+% .describe_Attribuites() or .describe_State()
+npc_info = npcs.describe();
 
 %%
 function is_in_range = find_actors_in_range(actor, tracker_series, threshold)
