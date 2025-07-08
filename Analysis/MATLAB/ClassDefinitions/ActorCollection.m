@@ -84,7 +84,7 @@ classdef ActorCollection < matlab.mixin.Copyable
             mean_value = nan(n_attributes,1);
             sd_value = nan(n_attributes,1);
             median_value = nan(n_attributes,1);
-            med_avg_dev_value = nan(n_attributes,1);
+            med_abs_dev_value = nan(n_attributes,1);
 
             for idx_attr = 1:length(attribute_name)
                 % Create an ActorCollection containing only Actors that
@@ -92,43 +92,56 @@ classdef ActorCollection < matlab.mixin.Copyable
                 actors_with_attr = ac.filter(@(x) isfield(x.Attributes,attribute_name{idx_attr}));
                 
                 n_actors_w_attr(idx_attr,1) = length(actors_with_attr.Collection);
-                value_type{idx_attr,1} = class(actors_with_attr.Collection(1).Attributes.(attribute_name{idx_attr}));
+                
+                % Determine if the attribute is numeric, logical, or other
+                % is_numeric = isnumeric(actors_with_attr.Collection(1).Attributes.(attribute_name{idx_attr}));
+                % is_logical = islogical(actors_with_attr.Collection(1).Attributes.(attribute_name{idx_attr}));
+                % is_empty = isempty(actors_with_attr.Collection(1).Attributes.(attribute_name{idx_attr}));
 
-                % Determine if the attribute is numeric
-                is_numeric = isnumeric(actors_with_attr.Collection(1).Attributes.(attribute_name{idx_attr}));
-                % TODO = type check across all values, not just first one
+                % Determine if Attribute is a single value or an array/cell
+                % arry of values
+                Attributes = {actors_with_attr.Collection(:).Attributes};
+                attr_values = [cellfun(@(x) x.(attribute_name{idx_attr}), Attributes, 'UniformOutput', false)];
+
+                % Flatten attr_values if the attribute value has more than
+                % one value (ex cell array or array) - exclude character
+                % arrays
+                if any(cellfun(@(x) numel(x)>1, attr_values)) && ...
+                        ~ischar(attr_values{1})
+                    attr_values = cellfun(@(x) reshape(x, [], 1), attr_values, 'UniformOutput',false);
+                    attr_values = vertcat(attr_values{:})';
+                end
+
+                % Get class of attribute values
+                value_type(idx_attr,1) = unique(cellfun(@class, attr_values, 'UniformOutput', false));
+                
+                % Determine if values are numeric or not to determine which
+                % set of information to log about the attribute
+                is_numeric = isnumeric(attr_values{1});
 
                 if is_numeric
-                    Attributes = {actors_with_attr.Collection(:).Attributes};
-                    attr_values = [cellfun(@(x) x.(attribute_name{idx_attr}), Attributes)];
-                    n_unique_values(idx_attr,1) = nan;
-                    list_unique_values{idx_attr,1} = nan;
-                    count_unique_values{idx_attr,1} = nan;
+                    % If values are numeric, log stats about the values
+                    attr_values = [attr_values{:}];
                     mean_value(idx_attr,1) = nanmean(attr_values);
                     sd_value(idx_attr,1) = nanstd(attr_values);
                     median_value(idx_attr,1) = nanmedian(attr_values);
-                    med_avg_dev_value(idx_attr,1) = mad(attr_values);
-
+                    med_abs_dev_value(idx_attr,1) = mad(attr_values(~isnan(attr_values)));
                 else
-                    Attributes = {actors_with_attr.Collection(:).Attributes};
-                    attr_values = [cellfun(@(x) x.(attribute_name{idx_attr}), Attributes, 'UniformOutput', false)];
-                    
-                    [unique_values,~,ic] = unique(attr_values);
-                    n_unique_values(idx_attr,1) = length(unique_values);
-                    list_unique_values{idx_attr,1} = unique_values;
+                    % If values are not numeric, compute information on
+                    % unique values and how often they occur
+                    if islogical(attr_values{1})
+                        attr_values = [attr_values{:}];
+                    end
+                    [list_unique_values{idx_attr,1},~,ic] = unique(attr_values);
+                    n_unique_values(idx_attr,1) = length(list_unique_values{idx_attr,1});
                     count_unique_values{idx_attr,1} = accumarray(ic,1)';
-
-                    mean_value(idx_attr,1) = nan;
-                    sd_value(idx_attr,1) = nan;
-                    median_value(idx_attr,1) = nan;
-                    med_avg_dev_value(idx_attr,1) = nan;
                 end
 
             end
             tbl = table(attribute_name, n_actors_w_attr, value_type,...
             n_unique_values, list_unique_values, ...
             count_unique_values, mean_value, sd_value, ...
-            median_value, med_avg_dev_value);
+            median_value, med_abs_dev_value);
             
         end
 
@@ -149,6 +162,8 @@ classdef ActorCollection < matlab.mixin.Copyable
 
             % Initialize columns for table
             n_actors_w_state = nan(n_state,1);
+            mean_n_state_events = nan(n_state,1);
+            mean_state_event_duration = nan(n_state,1);
             
             % Loop through states, get actors that have that state, get
             % info
@@ -160,9 +175,17 @@ classdef ActorCollection < matlab.mixin.Copyable
                 % Count number of actors with this state and store
                 n_actors_w_state(idx_state,1) = length(actors_with_state.Collection);
 
+                % Get the typical number of state events in this state
+                collection = actors_with_state.Collection;
+                state = {collection(:).State};
+                state_tbl = cellfun(@(x) x.(state_name{idx_state}), state, 'UniformOutput', false);
+
+                mean_n_state_events(idx_state,1) = mean(cellfun(@(x) length(x.start_time),state_tbl));
+                mean_state_event_duration(idx_state,1) = nanmean(cellfun(@(x) mean(x.stop_time-x.start_time), state_tbl));
+
             end
-            tbl = table(state_name, n_actors_w_state);
-            1;
+            tbl = table(state_name, n_actors_w_state, mean_n_state_events, mean_state_event_duration);
+
         end
 
         function ac = filter(obj, logic_fn)

@@ -1,7 +1,6 @@
 restoredefaultpath
 addpath(genpath('C:\Users\mnonte\Documents\MATLAB\git\STAIT\Analysis\MATLAB'))
 
-
 %%
 close all
 clear
