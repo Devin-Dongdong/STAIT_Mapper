@@ -162,9 +162,30 @@ def actors_dump_to_ActorCollection(actors):
     for idx_row in range(n_actors):
         actor_builder = ActorBuilder()
 
-        Attributes = {'id': actors['id'][idx_row],
+        Attributes = {'session_id': actors['session_id'][idx_row],
+                      'id': actors['id'][idx_row],
+                      'owner_id': actors['owner_id'][idx_row],
+                      'parent_actor_id': actors['parent_actor_id'][idx_row],
                       'name': actors['name'][idx_row],
-                      'session_id': actors['session_id'][idx_row],
+                      'class_name': actors['class_name'][idx_row],
+                      'mobility': actors['mobility'][idx_row],
+                      'level_name': actors['level_name'][idx_row],
+                      'is_hidden': bool(actors['is_hidden'][idx_row]),
+                      'is_net_startup': bool(actors['is_net_startup'][idx_row]),
+                      'is_in_persistent_level': bool(actors['is_in_persistent_level'][idx_row]),
+                      'is_collision_enabled': bool(actors['is_collision_enabled'][idx_row]),
+                      'bounding_box_center_x':  actors['bounding_box_center_x'][idx_row],
+                      'bounding_box_center_y': -actors['bounding_box_center_y'][idx_row],
+                      'bounding_box_center_z': actors['bounding_box_center_z'][idx_row],
+                      'bounding_box_extent_x': actors['bounding_box_extent_x'][idx_row],
+                      'bounding_box_extent_y': actors['bounding_box_extent_y'][idx_row],
+                      'bounding_box_extent_z': actors['bounding_box_extent_z'][idx_row],
+                      'collision_box_center_x': actors['collision_box_center_x'][idx_row],
+                      'collision_box_center_y': -actors['collision_box_center_y'][idx_row],
+                      'collision_box_center_z': actors['collision_box_center_z'][idx_row],
+                      'collision_box_extent_x': actors['collision_box_extent_x'][idx_row],
+                      'collision_box_extent_y': actors['collision_box_extent_y'][idx_row],
+                      'collision_box_extent_z': actors['collision_box_extent_z'][idx_row],
                       'spawn_location_x': actors['spawn_location_x'][idx_row],
                       'spawn_location_y': -actors['spawn_location_y'][idx_row],
                       'spawn_location_z': actors['spawn_location_z'][idx_row],
@@ -178,16 +199,20 @@ def actors_dump_to_ActorCollection(actors):
                       'spawn_up_y': -actors['spawn_up_y'][idx_row],
                       'spawn_up_z': actors['spawn_up_z'][idx_row],
                       'spawn_time': actors['spawn_server_time'][idx_row],
-                      'despawn_time': actors['despawn_server_time'][idx_row]
+                      'despawn_time': actors['despawn_server_time'][idx_row],
+                      'tags': actors['tags'][idx_row],
+                      'is_child_actor': bool(actors['is_child_actor'][idx_row])
                       }
+        # TODO - check for parent/owner ids and link actors with owner/posession lists
+
 
         State = dict()
         spawn = pd.DataFrame()
-        spawn['value'] = ['despawned', 'spawned', 'despawned']
+        spawn['value'] = ['Not Spawned', 'Spawned', 'Despawned']
         spawn['start_time'] = [0, Attributes['spawn_time'], Attributes['despawn_time']]
         spawn['stop_time'] = [Attributes['spawn_time'], Attributes['despawn_time'],
                               np.max(actors['despawn_server_time'])]
-        State['spawn'] = spawn
+        State['spawned'] = spawn
 
         actor_builder.set_attributes(Attributes)
         actor_builder.set_state(State)

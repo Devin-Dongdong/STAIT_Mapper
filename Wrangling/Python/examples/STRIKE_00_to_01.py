@@ -3,13 +3,14 @@ import os
 import stait.wrangling.general as swg
 
 # %%
-dir_level00 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level00_test/'
-dir_level01 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level01_test/'
+dir_level00 = 'C:/Users/mnonte/data/STRIKE/Study/level00/'
+dir_level01 = 'C:/Users/mnonte/data/STRIKE/Study/level01/'
 
 resample_rate = 1e3
 time_scaler = 1e3
 
-list_sub = next(os.walk(dir_level00))[1]
+# list_sub = next(os.walk(dir_level00))[1]
+list_sub = ['S11', 'S13', 'S14', 'S15']
 
 # %% Loop through subjects, process
 for sub in list_sub:
