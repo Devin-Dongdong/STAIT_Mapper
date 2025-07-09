@@ -115,10 +115,12 @@ classdef ActorCollection < matlab.mixin.Copyable
 
                 % Remove empty cells
                 idx_isempty = cellfun(@isempty, attr_values);
-                attr_values(idx_isempty) = [];
+                if any(idx_isempty)
+                    attr_values(1,idx_isempty) = {nan};
+                end
 
                 % Get class of attribute values
-                value_type(idx_attr,1) = unique(cellfun(@class, attr_values, 'UniformOutput', false));
+                value_type{idx_attr,1} = unique(cellfun(@class, attr_values, 'UniformOutput', false));
 
                 % Determine if values are numeric or not to determine which
                 % set of information to log about the attribute
