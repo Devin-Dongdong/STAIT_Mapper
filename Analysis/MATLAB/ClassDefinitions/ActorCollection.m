@@ -102,19 +102,24 @@ classdef ActorCollection < matlab.mixin.Copyable
                 % arry of values
                 Attributes = {actors_with_attr.Collection(:).Attributes};
                 attr_values = [cellfun(@(x) x.(attribute_name{idx_attr}), Attributes, 'UniformOutput', false)];
-
+                
+                
                 % Flatten attr_values if the attribute value has more than
                 % one value (ex cell array or array) - exclude character
                 % arrays
                 if any(cellfun(@(x) numel(x)>1, attr_values)) && ...
-                        ~ischar(attr_values{1})
+                        ~any(cellfun(@ischar, attr_values))
                     attr_values = cellfun(@(x) reshape(x, [], 1), attr_values, 'UniformOutput',false);
                     attr_values = vertcat(attr_values{:})';
                 end
 
+                % Remove empty cells
+                idx_isempty = cellfun(@isempty, attr_values);
+                attr_values(idx_isempty) = [];
+
                 % Get class of attribute values
                 value_type(idx_attr,1) = unique(cellfun(@class, attr_values, 'UniformOutput', false));
-                
+
                 % Determine if values are numeric or not to determine which
                 % set of information to log about the attribute
                 is_numeric = isnumeric(attr_values{1});
