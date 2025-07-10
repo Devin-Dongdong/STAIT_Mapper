@@ -93,9 +93,12 @@ classdef GazeOriginSeries < TimeSeries
           DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
               'VariableNames', horizon_table.Properties.VariableNames);
           % create isMissing for new data
-          missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
-          missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
-
+          if istable(ts.IsMissing)
+            missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
+            missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
+          else
+              missing_table = NaN;
+          end
           % Create a new ts to hold horizon data
           ts_horizon = TimeSeriesBuilder();
           ts_horizon.add_Data(horizon_table)...
@@ -116,7 +119,7 @@ classdef GazeOriginSeries < TimeSeries
           %   config structure containing filter parameters
           %
           %   cfg.minEventDuration = 0.05;
-          %   cfg.velThresh = 1.5;
+          %   cfg.velThresh = 30; %deg/s
           %   cfg.maxEventDuration = 3;
           %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
           %   cfg.sgLength = 0.2;
@@ -127,7 +130,7 @@ classdef GazeOriginSeries < TimeSeries
           if nargin < 2
 
               cfg.minEventDuration = 0.05;
-              cfg.velThresh = 1.5;
+              cfg.velThresh = 30; %deg/s
               cfg.maxEventDuration = 3;
               cfg.applySG = true;
               cfg.sgLength = 0.2;
@@ -178,7 +181,7 @@ classdef GazeOriginSeries < TimeSeries
           if nargin < 2
 
               cfg.minEventDuration = 0.2; % in seconds
-              cfg.velThresh = 10; % deg/s
+              cfg.velThresh = 30; % deg/s
               cfg.maxEventDuration = 2; % in seconds
               cfg.applySG = true;
               cfg.sgLength = 0.2;

@@ -109,7 +109,14 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             ts_builder.add_IsMissing(IsMissing);
             ts_builder.add_DataAttributes(DataAttributes);
 
-            ts_merged = ts_builder.build(@TimeSeries);
+            % If both TimeSeries are of the same class, construct the merged
+            % TimeSeries using that class - if not, construct the merged
+            % TimeSeries as a generic TimeSeries
+            if isa(ts2, class(ts2))
+                ts_merged = ts_builder.build(ts1.ConstructorHandle);
+            else
+                ts_merged = ts_builder.build(@TimeSeries);
+            end
 
         end
     end
@@ -143,7 +150,8 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
     % Accessible to this class definition, subclass definitions, user
     methods (Access = public)
         function obj = TimeSeries(Data, Metadata, IsAnomalous, IsMissing, DataAttributes, History)
-            % FIXME - assert types
+            % FIXME - assert types, ensure TimeSeries is built from
+            % TimeSeriesBuilder
             obj.Data = Data;
             obj.Metadata = Metadata;
             obj.IsAnomalous = IsAnomalous;

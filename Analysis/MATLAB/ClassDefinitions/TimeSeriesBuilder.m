@@ -204,8 +204,13 @@ classdef TimeSeriesBuilder < handle
             if ~exist('fn', 'var')
                 fn = obj.ConstructorHandle;
             end
+
+            % Check for valid DataAttributes
+
             ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
                 obj.IsMissing, obj.DataAttributes, obj.History);
+
+            % ts.check_standard();
         end
     end
 
