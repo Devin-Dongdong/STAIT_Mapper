@@ -8,7 +8,7 @@ clc
 
 %%
 path_root = 'C:\Users\mnonte\data\STRIKE\Study';
-path_actors = fullfile(path_root, 'level00', 'S01', 'Actors');
+path_actors = fullfile(path_root, 'level00', 'S00', 'Actors');
 
 %% Example 1 - Use Actor.read_expanded to load data from a single actor into
 % an Actor
@@ -83,7 +83,19 @@ npcs_front_right_quadrant = my_actor_collection.filter_by_attributes('name', fn_
 % Attributes and Events for an ActorCollection. If only one of these is
 % needed, the summary table can be generated directly using
 % .describe_Attribuites() or .describe_State()
-npc_info = npcs.describe();
+info = my_actor_collection.describe();
+
+% Plot information on class_name attribute
+idx_class_name = strcmp(info_all.Attributes.attribute_name, 'class_name');
+list_class_name = info_all.Attributes.list_unique_values{idx_class_name};
+count_class_name = info_all.Attributes.count_unique_values{idx_class_name};
+
+figure
+bar(count_class_name)
+set(gca, 'xtick', 1:length(list_class_name), 'xticklabel', list_class_name, ...
+    'TickLabelInterpreter', 'none')
+ylabel('Number of Actors with this class_name', 'Interpreter','none')
+grid on
 
 %%
 function is_in_range = find_actors_in_range(actor, tracker_series, threshold)
