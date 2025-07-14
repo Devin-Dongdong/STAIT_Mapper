@@ -1,0 +1,19 @@
+function new_ts = ts_median_filt(ts, varargin)
+    %% ts_median_filt.m
+ 
+    % Create the median filter function with the following properties:
+
+    % TODO - could parse for these settings while setting these as their
+    % default values - would offer more flexibility to user
+    fn = create_processor(@core_median_filt, 'EnableColumnSelection',  true, ...
+                                             'ReplaceOriginal',        true, ...
+                                             'AppendToInputData',      false, ...
+                                             'InterpolateMissingData', true, ...
+                                             'MaskMissingData',        true, ...
+                                             'UnwrapBeforeProcess',    true, ...
+                                             'RewrapAfterProcess',     true);
+    
+    new_ts = fn(ts, varargin);
+
+end
+
