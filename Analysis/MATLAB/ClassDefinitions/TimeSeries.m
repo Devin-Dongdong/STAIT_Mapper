@@ -729,7 +729,6 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             idx_col = ismember(data_col, col_names);
         end
 
-
         % Internal data processing methods
         function ts = interpolate_missing(obj, col_names)
             ts = copy(obj);

@@ -32,22 +32,14 @@ function fn_handle = create_processor(core_fn, varargin)
         ColumnsToProcess = p.Results.ColumnsToProcess;
         core_varargin = namedargs2cell(p.Unmatched);
 
-        % Create copies of ts Properties
-        Data = ts_orig.Data;
-        Metadata = ts_orig.Metadata;
-        IsAnomalous = ts_orig.IsAnomalous;
-        IsMissing = ts_orig.IsMissing;
-        DataAttributes = ts_orig.DataAttributes;
-        History = ts_orig.History;
-
-        %% Apply Config Options
+        %% Apply Pre-Process Config Options
         % Perform column selection
         if config.EnableColumnSelection && ~isempty(ColumnsToProcess)
-            missing_col = setdiff(ColumnsToProcess, Data.Properties.VariableNames);
+            missing_col = setdiff(ColumnsToProcess, ts_orig.Data.Properties.VariableNames);
             assert(isempty(missing_col), 'Could not find columns: %s', strjoin(missing_col, ', '));
         else
-            numeric_col = varfun(@isnumeric, Data, 'OutputFormat', 'Uniform');
-            ColumnsToProcess = Data.Properties.VariableNames(numeric_col);
+            numeric_col = varfun(@isnumeric, ts_orig.Data, 'OutputFormat', 'Uniform');
+            ColumnsToProcess = ts_orig.Data.Properties.VariableNames(numeric_col);
             if ismember('time', ColumnsToProcess)
                 ColumnsToProcess(ismember(ColumnsToProcess, 'time')) = [];
             end
@@ -55,30 +47,62 @@ function fn_handle = create_processor(core_fn, varargin)
 
         ts_to_process = ts_orig.keep(ColumnsToProcess);
 
-        % Unwrap circular columns if enabled
+        % Unwrap circular columns if enabled - TODO - implement unwrapping
+        % somewhere else - probably in TimeSeries
         if config.UnwrapBeforeProcess
+            % Identify Columns to process
+            idx_circular = find(strcmp(ts_to_process.DataAttributes{'Manifold',:}, 'circular'));
+            
+            % If any circular columns are detected, proceed with unwrapping
+            if any(idx_circular)
+                list_unwrapped_col = ts_to_process.DataAttributes.Properties.VariableNames(idx_circular);
+       
+                % Create a new builder
+                ts_builder = TimeSeriesBuilder.copy(ts_to_process);            
+                
+                for i = 1:length(idx_circular)
+                    % Determine Tolerance Value
+                    this_col = list_unwrapped_col{i};
+                    tol = range(ts_to_process.DataAttributes{'Domain', this_col}{1}) / 2;
+                    ts_builder.Data.(this_col) = unwrap(ts_builder.Data.(this_col), tol);
+                    ts_builder.DataAttributes{'Manifold', this_col} = {'linear'};
+                    ts_builder.DataAttributes{'Domain', this_col} = {[-inf, inf]};
+                end
+                ts_to_process = ts_builder.build();
+            else
+                list_unwrapped_col = [];
+            end
+            
         end
 
         % Interpolate Missing data if enabled
         if config.InterpolateNullData
-        end
+            list_col = ts_to_process.Data.Properties.VariableNames;
+            list_col(strcmp(list_col,'time')) = [];
 
+            for idx_col = 1:length(list_col)
+                this_col = list_col{idx_col};
+                this_data = ts_to_process.Data.(this_col);
+                time = ts_to_process.Data.time;
+
+                idx_isnan = isnan(this_data);
+                if any(idx_isnan)
+                    if strcmpi(ts_to_process.DataAttributes{'Manifold',this_col}, 'circular')
+                        ts_to_process.Data.(this_col)(idx_isnan) = circ_interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                    else
+                        ts_to_process.Data.(this_col)(idx_isnan) = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                    end
+                end
+            end
+        end
+        
+        %% Run Core Process
         % Run core processing function
         [processed_Data, processed_Metadata, processed_IsAnomalous, ...
         processed_IsMissing, processed_DataAttributes, ...
         processesd_History] = core_fn(ts_to_process.Data, ts_to_process.Metadata, ...
             ts_to_process.IsAnomalous, ts_to_process.IsMissing, ...
             ts_to_process.DataAttributes, ts_to_process.History, core_varargin{:});
-        
-        % Re-wrap circular columns if enabled - Note - use circ state
-        % BEFORE processing to determine which columns are rewrapped -
-        % consider keeping three copies of data 1) untouched input 2)
-        % preprocessed (steps before core fn) 3) processed/post-processed?
-        % TODO - test for accumulation of error with repeated
-        % wrapping/rewrapping caused by multiple processing steps
-
-        if config.RewrapAfterProcess
-        end
 
         % Create a new TimeSeries object
         new_ts_builder = TimeSeriesBuilder();
@@ -90,6 +114,30 @@ function fn_handle = create_processor(core_fn, varargin)
         new_ts_builder = new_ts_builder.add_History(processesd_History);
 
         ts_processed = new_ts_builder.build(ts.ConstructorHandle);
+
+        %% Run Post-Process Options
+        % Re-wrap circular columns if enabled - Note - use circ state
+        % BEFORE processing to determine which columns are rewrapped -
+        % consider keeping three copies of data 1) untouched input 2)
+        % preprocessed (steps before core fn) 3) processed/post-processed?
+        % TODO - test for accumulation of error with repeated
+        % wrapping/rewrapping caused by multiple processing steps
+        if config.RewrapAfterProcess && ~isempty(list_unwrapped_col)
+            % Create a new builder
+            ts_builder = TimeSeriesBuilder.copy(ts_processed);            
+            
+            for i = 1:length(idx_circular)
+                % Determine Tolerance Value
+                this_col = list_unwrapped_col{i};
+                % Get Tolerance from original data
+                orig_domain = ts_orig.DataAttributes{'Domain', this_col}{1};
+                tol = range(orig_domain) / 2;
+                ts_builder.Data.(this_col) = unwrap(ts_builder.Data.(this_col), tol);
+                ts_builder.DataAttributes{'Manifold', this_col} = {'circular'};
+                ts_builder.DataAttributes{'Domain', this_col} = {orig_domain};
+            end
+            ts_processed = ts_builder.build();
+        end
 
         % Drop Input Columns is they aren't being kept
         if config.DropInputColumns
