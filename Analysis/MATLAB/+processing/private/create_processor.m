@@ -4,12 +4,11 @@ function fn_handle = create_processor(core_fn, varargin)
 
     p_wrapper = inputParser;
     p_wrapper.addParameter('EnableColumnSelection', false, @islogical);
-    p_wrapper.addParameter('ReplaceOriginal', false, @islogical);
-    p_wrapper.addParameter('AppendToInputData', false, @islogical);
-    p_wrapper.addParameter('InterpolateMissingData', false, @islogical);
-    p_wrapper.addParameter('MaskMissingData', false, @islogical);
-    p_wrapper.addParameter('UnwrapBeforeProcess', false, @islogical);
-    p_wrapper.addParameter('RewrapAfterProcess', false, @islogical);
+    p_wrapper.addParameter('DropInputColumns',      false, @islogical);
+    p_wrapper.addParameter('AddToInput',            true, @islogical);
+    p_wrapper.addParameter('InterpolateNullData',   true, @islogical);
+    p_wrapper.addParameter('UnwrapBeforeProcess',   true, @islogical);
+    p_wrapper.addParameter('RewrapAfterProcess',    true, @islogical);
     p_wrapper.parse(varargin{:});
 
     process_config = p_wrapper.Results;
@@ -17,6 +16,9 @@ function fn_handle = create_processor(core_fn, varargin)
     fn_handle = @(ts, wrapper_varargin) process(ts, core_fn, process_config, wrapper_varargin);
 
     function ts_new = process(ts, core_fn, config, process_varargin)
+        % Create a copy of ts
+        ts_orig = copy(ts);
+
         % Check that ts is a valid TimeSeries
         % TODO - add allowed types as a config option
         assert(isa(ts, 'TimeSeries'), 'Input must be a TimeSeries')
@@ -31,39 +33,42 @@ function fn_handle = create_processor(core_fn, varargin)
         core_varargin = namedargs2cell(p.Unmatched);
 
         % Create copies of ts Properties
-        Data = ts.Data;
-        Metadata = ts.Metadata;
-        IsAnomalous = ts.IsAnomalous;
-        IsMissing = ts.IsMissing;
-        DataAttributes = ts.DataAttributes;
-        History = ts.History;
+        Data = ts_orig.Data;
+        Metadata = ts_orig.Metadata;
+        IsAnomalous = ts_orig.IsAnomalous;
+        IsMissing = ts_orig.IsMissing;
+        DataAttributes = ts_orig.DataAttributes;
+        History = ts_orig.History;
 
         %% Apply Config Options
         % Perform column selection
-        if config.EnableColumnSelection
-            if isempty(ColumnsToProcess)
-                numeric_col = varfun(@isnumeric, Data, 'OutputFormat', 'Uniform');
-                ColumnsToProcess = Data.Properties.VariableNames(numeric_col);
-                if ismember('time', ColumnsToProcess)
-                    ColumnsToProcess(ismember(ColumnsToProcess, 'time')) = [];
-                end
-            else
-                missing_col = setdiff(ColumnsToProcess, Data.Properties.VariableNames);
-                assert(isempty(missing_col), 'Could not find columns: %s', strjoin(missing_col, ', '));
-                ts = ts.keep(ColumnsToProcess); % FIXME
+        if config.EnableColumnSelection && ~isempty(ColumnsToProcess)
+            missing_col = setdiff(ColumnsToProcess, Data.Properties.VariableNames);
+            assert(isempty(missing_col), 'Could not find columns: %s', strjoin(missing_col, ', '));
+        else
+            numeric_col = varfun(@isnumeric, Data, 'OutputFormat', 'Uniform');
+            ColumnsToProcess = Data.Properties.VariableNames(numeric_col);
+            if ismember('time', ColumnsToProcess)
+                ColumnsToProcess(ismember(ColumnsToProcess, 'time')) = [];
             end
         end
 
+        ts_to_process = ts_orig.keep(ColumnsToProcess);
+
         % Unwrap circular columns if enabled
+        if config.UnwrapBeforeProcess
+        end
 
         % Interpolate Missing data if enabled
+        if config.InterpolateNullData
+        end
 
         % Run core processing function
         [processed_Data, processed_Metadata, processed_IsAnomalous, ...
         processed_IsMissing, processed_DataAttributes, ...
-        processesd_History] = core_fn(ts.Data, ts.Metadata, ...
-            ts.IsAnomalous, ts.IsMissing, ...
-            ts.DataAttributes, ts.History, core_varargin{:});
+        processesd_History] = core_fn(ts_to_process.Data, ts_to_process.Metadata, ...
+            ts_to_process.IsAnomalous, ts_to_process.IsMissing, ...
+            ts_to_process.DataAttributes, ts_to_process.History, core_varargin{:});
         
         % Re-wrap circular columns if enabled - Note - use circ state
         % BEFORE processing to determine which columns are rewrapped -
@@ -72,30 +77,7 @@ function fn_handle = create_processor(core_fn, varargin)
         % TODO - test for accumulation of error with repeated
         % wrapping/rewrapping caused by multiple processing steps
 
-        % Mask missing data if enabled
-
-        % TODO - make a configuration option that selects output behavior
-        % from a list of predefined behaviors rather than using several
-        % config options
-        % If replace original behavior is selected, perform replacement
-        if config.ReplaceOriginal
-            processed_Data = replace_Property_col(Data, processed_Data, ColumnsToProcess);
-            processed_DataAttributes = replace_Property_col(DataAttributes, processed_DataAttributes, ColumnsToProcess);
-            if istable(IsAnomalous)
-                processed_IsAnomalous = replace_Property_col(IsAnomalous, processed_IsAnomalous, ColumnsToProcess);
-            end
-            if istable(IsMissing)
-                processed_IsMissing = replace_Property_col(IsMissing, processed_IsMissing, ColumnsToProcess);
-            end
-        end
-        % TODO - replace this with a TimeSeries method to replace columns
-        % and/or a method to merge TimeSeries and replace matching columns
-        % in one of the TimeSeries
-        function processed_Property = replace_Property_col(orig_Property, ...
-                processed_Property, ColumnsToProcess)
-            temp_Property = orig_Property;
-            temp_Property(:, ColumnsToProcess) = processed_Property(:, ColumnsToProcess);
-            processed_Property = temp_Property;
+        if config.RewrapAfterProcess
         end
 
         % Create a new TimeSeries object
@@ -107,9 +89,21 @@ function fn_handle = create_processor(core_fn, varargin)
         new_ts_builder = new_ts_builder.add_DataAttributes(processed_DataAttributes);
         new_ts_builder = new_ts_builder.add_History(processesd_History);
 
-        ts_new = new_ts_builder.build(ts.ConstructorHandle);
+        ts_processed = new_ts_builder.build(ts.ConstructorHandle);
 
-        % If input columns are to be kept, merge with original ts
+        % Drop Input Columns is they aren't being kept
+        if config.DropInputColumns
+            ts_to_merge = ts_orig.drop(ColumnsToProcess);
+        else
+            ts_to_merge = ts_orig;
+        end
+
+        % Merge with input if enabled
+        if config.AddToInput
+            ts_new = ts_to_merge.concat(ts_processed);
+        else
+            ts_new = ts_processed;
+        end
 
     end
 

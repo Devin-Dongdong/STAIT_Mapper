@@ -37,6 +37,8 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             fclose(fid);            
        end
 
+       % TODO - move this out of function and/or update its use outside
+       % this function to use new class method concat
       function ts_merged = merge(ts1, ts2)
             % Merges two timeseries horizontally
             % NOTE: KEEP PROTECTED UNTIL FULLY TESTED
@@ -120,8 +122,36 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
 
         end
     end
+
     %% Protected Methods
     methods (Access = protected)
+        function ts = rename_vars(obj, old_names, new_names)
+            ts = copy(obj);
+            current_vars = ts.Data.Properties.VariableNames;
+            
+            if contains(old_names, 'time')
+                error('time column cannot be renamed')
+            end
+
+            idx_name_check = ismember(old_names, current_vars);
+            if ~all(idx_name_check)
+                error('Cound not find one or more names to replace in Data')
+            end
+
+            idx_to_rename = ismember(current_vars, old_names);
+            current_vars(idx_to_rename) = new_names;
+
+            ts.Data.Properties.VariableNames = current_vars;
+            if istable(ts.IsMissing)
+                ts.IsMissing.Properties.VariableNames = current_vars(~strcmp(current_vars,'time'));
+            end
+            if istable(ts.IsAnomalous)
+                ts.IsAnomalous.Properties.VariableNames = current_vars(~strcmp(current_vars,'time'));
+            end
+            ts.DataAttributes.Properties.VariableNames = current_vars;
+
+        end
+
         function update_History(obj)
             workspace_names = {dbstack().name};
 
@@ -130,6 +160,98 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             else
                 obj.History = [obj.History; workspace_names(2)];
             end
+        end
+
+        function ts = concat_horizontal(obj, ts_to_add)
+            % Merges two timeseries horizontally
+            % NOTE: KEEP PROTECTED UNTIL FULLY TESTED
+            % TODO: handle mismatching TimeSeries class/subclass
+            
+            % Merge Data
+            assert(height(obj.Data) == height(ts_to_add.Data), 'Sample numbers of TimeSeries do not match. Cannot merge these TimeSeries')
+            col_names1 = obj.Data.Properties.VariableNames;
+            col_names2 = ts_to_add.Data.Properties.VariableNames;
+            col_names2(strcmp(col_names2,'time')) = [];
+
+            % Handle repeated column names
+            idx_repeated_col = ismember(col_names2, col_names1);
+            if any(idx_repeated_col)
+                new_col_names = cellfun(@(x) [x, '_'], col_names2(idx_repeated_col), 'UniformOutput', false);
+                ts_to_add = ts_to_add.rename_vars(col_names2(idx_repeated_col), new_col_names);
+                col_names2(idx_repeated_col) = new_col_names;
+                1;
+            end
+            
+            Data = [obj.Data(:, col_names1), ts_to_add.Data(:, col_names2)];
+
+            % Merge Metadata
+            if ~isstruct(obj.Metadata) && ~isstruct(ts_to_add.Metadata)
+                Metadata = nan;
+            elseif isstruct(obj.Metadata) && ~isstruct(ts_to_add.Metadata)
+                Metadata = obj.Metadata;
+            elseif ~isstruct(obj.Metadata) && isstruct(ts_to_add.Metadata)
+                Metadata = ts_to_add.Metadata;
+            else
+                % FIXME - merge Metadata if they do not match
+                Metadata = obj.Metadata;
+            end
+            
+            % Merge IsAnomalous
+            if ~istable(obj.IsAnomalous) && ~istable(ts_to_add.IsAnomalous)
+                IsAnomalous = nan;
+            elseif istable(obj.IsAnomalous) && ~istable(ts_to_add.IsAnomalous)
+                IsAnomalous = obj.IsAnomalous;
+            elseif ~istable(obj.IsAnomalous) && istable(ts_to_add.IsAnomalous)
+                IsAnomalous = ts_to_add.IsAnomalous;                
+            else
+                assert(height(obj.IsAnomalous) == height(ts_to_add.IsAnomalous), 'Sample numbers of TimeSeries.IsAnomalous do not match. Cannot merge these TimeSeries')                
+                IsAnomalous = [obj.IsAnomalous, ts_to_add.IsAnomalous];
+            end
+            
+            % Merge IsMissing
+            if ~istable(obj.IsMissing) && ~istable(ts_to_add.IsMissing)
+                IsMissing = nan;
+            elseif istable(obj.IsMissing) && ~istable(ts_to_add.IsMissing)
+                IsMissing = obj.IsMissing;
+            elseif ~istable(obj.IsMissing) && istable(ts_to_add.IsMissing)
+                IsMissing = ts_to_add.IsMissing;                
+            else
+                assert(height(obj.IsMissing) == height(ts_to_add.IsMissing), 'Sample numbers of TimeSeries.IsMissing do not match. Cannot merge these TimeSeries')                
+                IsMissing = [obj.IsMissing, ts_to_add.IsMissing];
+            end
+
+            % Merge DataAttributes
+            if ~istable(obj.DataAttributes) && ~istable(ts_to_add.DataAttributes)
+                DataAttributes = nan;
+            elseif istable(obj.DataAttributes) && ~istable(ts_to_add.DataAttributes)
+                DataAttributes = obj.DataAttributes;
+            elseif ~istable(obj.DataAttributes) && istable(ts_to_add.DataAttributes)
+                DataAttributes = ts_to_add.DataAttributes;
+            else
+                col_names1 = obj.DataAttributes.Properties.VariableNames;
+                col_names2 = ts_to_add.DataAttributes.Properties.VariableNames;
+                col_names2(strcmp(col_names2,'time')) = [];
+                DataAttributes = [obj.DataAttributes, ts_to_add.DataAttributes(:,col_names2)];
+            end
+
+            % TODO: Consolidate type and set constructor handle
+            
+            ts_builder = TimeSeriesBuilder();
+            ts_builder.add_Data(Data);
+            ts_builder.add_Metadata(Metadata);
+            ts_builder.add_IsAnomalous(IsAnomalous);
+            ts_builder.add_IsMissing(IsMissing);
+            ts_builder.add_DataAttributes(DataAttributes);
+
+            % If both TimeSeries are of the same class, construct the merged
+            % TimeSeries using that class - if not, construct the merged
+            % TimeSeries as a generic TimeSeries
+            if isa(ts_to_add, class(ts_to_add))
+                ts = ts_builder.build(obj.ConstructorHandle);
+            else
+                ts = ts_builder.build(@TimeSeries);
+            end
+
         end
     end
 
@@ -299,6 +421,25 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
 
         end
     
+        % Merge this TimeSeries with another TimeSeries
+        function ts = concat(obj, ts_to_add, dim)
+            % Merges two timeseries horizontally
+            % TODO: Add support for vertical vs horizontal concatenation
+            % TODO: Add support for resampling to 
+            if nargin < 3
+                dim = 2;
+            end
+
+            switch dim
+                case 1
+                    error('Vertical concatenation not currently supported. Support to come in future update')
+                case 2
+                    ts = obj.concat_horizontal(ts_to_add);
+                otherwise
+                    error('Concatenation along this dimension not supported.')
+            end
+
+        end
         % Return a slice of current timeseries based on specified start and
         % stop times
         function ts_slice = slice_time(obj, start_time, stop_time)
