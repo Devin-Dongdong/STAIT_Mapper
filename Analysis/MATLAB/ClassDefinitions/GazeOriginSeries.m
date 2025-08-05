@@ -130,8 +130,8 @@ classdef GazeOriginSeries < TimeSeries
           if nargin < 2
 
               cfg.minEventDuration = 0.05;
-              cfg.velThresh = 30; %deg/s
-              cfg.maxEventDuration = 3;
+              cfg.velThresh = 200; %deg/s
+              cfg.maxEventDuration = 1;
               cfg.applySG = true;
               cfg.sgLength = 0.2;
               cfg.applyMed = true;
@@ -150,6 +150,8 @@ classdef GazeOriginSeries < TimeSeries
           eye_unit_vector = [obj.direction_x, ...
               obj.direction_y, ...
               obj.direction_z];
+
+          eye_unit_vector = eye_unit_vector./vecnorm(eye_unit_vector,2,2);
 
           [start_time, stop_time, velMag] = detectGazeShifts(eye_unit_vector, time, cfg);
 

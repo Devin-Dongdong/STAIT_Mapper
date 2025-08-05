@@ -46,6 +46,28 @@ function fn_handle = create_processor(core_fn, varargin)
         end
 
         ts_to_process = ts_orig.keep(ColumnsToProcess);
+        
+        % Interpolate Missing data if enabled - FIXME = handle cases where
+        % start or end of data to be interpolated is NaN
+        if config.InterpolateNullData
+            list_col = ts_to_process.Data.Properties.VariableNames;
+            list_col(strcmp(list_col,'time')) = [];
+
+            for idx_col = 1:length(list_col)
+                this_col = list_col{idx_col};
+                this_data = ts_to_process.Data.(this_col);
+                time = ts_to_process.Data.time;
+
+                idx_isnan = isnan(this_data);
+                if any(idx_isnan)
+                    if strcmpi(ts_to_process.DataAttributes{'Manifold',this_col}, 'circular')
+                        ts_to_process.Data.(this_col)(idx_isnan) = circ_interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                    else
+                        ts_to_process.Data.(this_col)(idx_isnan) = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                    end
+                end
+            end
+        end
 
         % Unwrap circular columns if enabled - TODO - implement unwrapping
         % somewhere else - probably in TimeSeries
@@ -75,26 +97,7 @@ function fn_handle = create_processor(core_fn, varargin)
             
         end
 
-        % Interpolate Missing data if enabled
-        if config.InterpolateNullData
-            list_col = ts_to_process.Data.Properties.VariableNames;
-            list_col(strcmp(list_col,'time')) = [];
-
-            for idx_col = 1:length(list_col)
-                this_col = list_col{idx_col};
-                this_data = ts_to_process.Data.(this_col);
-                time = ts_to_process.Data.time;
-
-                idx_isnan = isnan(this_data);
-                if any(idx_isnan)
-                    if strcmpi(ts_to_process.DataAttributes{'Manifold',this_col}, 'circular')
-                        ts_to_process.Data.(this_col)(idx_isnan) = circ_interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
-                    else
-                        ts_to_process.Data.(this_col)(idx_isnan) = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
-                    end
-                end
-            end
-        end
+        
         
         %% Run Core Process
         % Run core processing function
