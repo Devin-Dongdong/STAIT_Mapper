@@ -1,0 +1,1 @@
+Moved all example data to STAIT-ExampleData repo
