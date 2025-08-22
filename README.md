@@ -1,7 +1,7 @@
 # Spatio-Temporal Agent Inference Toolkit (STAIT)
 
 Welcome to the Spatio-Temporal Agent Inference Toolkit (STAIT) !
-Head over to the [Wiki](https://gitlab.sitcore.net/VisualSearch/STAIT/-/wikis/home) to learn more. 
+Head over to the [Wiki](https://gitlab.sitcore.net/VisualSearch/sg-stait/stait-core/-/wikis/home) to learn more. 
 
 
 ## Description
@@ -13,7 +13,7 @@ The tools that exist in the MR community are a fantastic start but none that we 
 
 ## Installation
 ````
-git pull https://gitlab.sitcore.net/VisualSearch/STAIT.git
+git clone https://gitlab.sitcore.net/VisualSearch/sg-stait/stait-core.git
 ````
 
 ## Support
