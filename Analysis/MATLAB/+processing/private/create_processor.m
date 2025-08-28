@@ -145,6 +145,9 @@ function fn_handle = create_processor(core_fn, varargin)
         % preprocessed (steps before core fn) 3) processed/post-processed?
         % TODO - test for accumulation of error with repeated
         % wrapping/rewrapping caused by multiple processing steps
+        % TODO - add comparison to original data - wrapping/unwrapping can
+        % introduce error if the new sample times have changed - see
+        % resample and resample_by_timestamp
         if config.RewrapAfterProcess && ~isempty(list_unwrapped_col)
             % Create a new builder
             ts_builder = TimeSeriesBuilder.copy(ts_processed);            
@@ -155,7 +158,7 @@ function fn_handle = create_processor(core_fn, varargin)
                 % Get Tolerance from original data
                 orig_domain = ts_orig.DataAttributes{'Domain', this_col}{1};
                 tol = range(orig_domain) / 2;
-                ts_builder.Data.(this_col) = unwrap(ts_builder.Data.(this_col), tol);
+                ts_builder.Data.(this_col) = rewrap(ts_builder.Data.(this_col), tol);
                 ts_builder.DataAttributes{'Manifold', this_col} = {'circular'};
                 ts_builder.DataAttributes{'Domain', this_col} = {orig_domain};
             end

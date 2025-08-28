@@ -13,6 +13,7 @@ function new_ts = apply_resample(ts, new_rate, varargin)
                                           'InterpolateNullData',   true, ...
                                           'UnwrapBeforeProcess',   true, ...
                                           'RewrapAfterProcess',    true);
+    
     % Merge core function input with other inputs
     varargin = [{'new_rate', new_rate}, varargin];
     new_ts = fn(ts, varargin);
