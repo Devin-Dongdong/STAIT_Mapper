@@ -1,0 +1,16 @@
+function new_ts = add_euler(ts, rot_order, varargin)
+    assert(isa(ts, 'TrackerSeries'), 'Input TimeSeries must be a TrackerSeries.')
+
+    fn = create_processor(@core_compute_euler, 'EnableColumnSelection', false, ...
+                                               'DropInputColumns',      false, ...
+                                               'AddToInput',            true, ...
+                                               'InterpolateNullData',   false, ...
+                                               'UnwrapBeforeProcess',   false, ...
+                                               'RewrapAfterProcess',    false);
+
+    % Merge core function input with other inputs
+    varargin = [{'rot_order', rot_order}, varargin];
+
+    new_ts = fn(ts, varargin);
+
+end

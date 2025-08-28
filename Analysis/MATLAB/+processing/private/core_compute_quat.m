@@ -1,0 +1,55 @@
+function [processed_Data, processed_Metadata, processed_IsAnomalous, ...
+        processed_IsMissing, processed_DataAttributes, processed_History] = core_compute_quat(Data, ...
+        Metadata, IsAnomalous, IsMissing, DataAttributes, History, varargin)
+
+        % Check Inputs
+        col_names = Data.Properties.VariableNames;
+        col_names = col_names(~strcmp('time', col_names));
+
+        idx_missing = ~contains({'forward_x', 'forward_y', 'forward_z', ...
+                                 'left_x', 'left_y', 'left_z', ...
+                                 'up_x', 'up_y', 'up_z'}, col_names);
+
+        assert(~any(idx_missing), 'Data must contain forward/left/up vectors')
+
+        quat_data.quat_w = sqrt(1 + Data.forward_x + Data.left_y +  Data.up_z) ./ 2;
+        quat_data.quat_x = (Data.up_y - Data.left_z) ./ (4*quat_data.quat_w);
+        quat_data.quat_y = (Data.forward_z - Data.up_x) ./ (4*quat_data.quat_w);
+        quat_data.quat_z = (Data.left_x - Data.forward_y) ./ (4*quat_data.quat_w);
+        
+        % create output table
+        processed_Data = struct2table(quat_data);
+        processed_Data = [Data(:,'time'), processed_Data];
+        
+        % create DataAttributes for new data
+        processed_DataAttributes = {'s', nan, nan, nan, nan; ...
+                        'linear', 'spherical', 'spherical', 'spherical', 'spherical'; ...
+                        [-inf,inf], [-inf,inf], [-inf,inf], [-inf,inf], [-inf,inf]};
+        processed_DataAttributes = cell2table(processed_DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
+           'VariableNames', processed_Data.Properties.VariableNames);
+
+        % Update IsMissing
+        idx_missing = any(IsMissing{:, {'forward_x', 'forward_y', 'forward_z', ...
+                                        'left_x', 'left_y', 'left_z', ...
+                                        'up_x', 'up_y', 'up_z'}}, 2);
+
+        processed_IsMissing = array2table(repmat(~idx_missing, 1, 4), ...
+            'VariableNames', fieldnames(quat_data));
+
+        % Update IsAnomalous
+        if istable(IsAnomalous)
+            idx_anomalous = any(IsAnomalous{:, {'forward_x', 'forward_y', 'forward_z', ...
+                                            'left_x', 'left_y', 'left_z', ...
+                                            'up_x', 'up_y', 'up_z'}}, 2);
+    
+            processed_IsAnomalous = array2table(repmat(~idx_anomalous, 1, 4), ...
+                'VariableNames', fieldnames(quat_data));
+        else
+            processed_IsAnomalous = IsAnomalous;
+        end
+
+        % Copy Metadata, History
+        processed_Metadata = Metadata;
+        processed_History = History;
+        
+end
