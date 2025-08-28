@@ -58,14 +58,36 @@ function fn_handle = create_processor(core_fn, varargin)
                 this_data = ts_to_process.Data.(this_col);
                 time = ts_to_process.Data.time;
 
+                % Create a new builder
+                ts_builder = TimeSeriesBuilder.copy(ts_to_process);
+
+                % Make a copy of Data to process and a copy of IsMissing to
+                % update
+                Data_to_process = ts_to_process.Data;
+                IsMissing_to_update = ts_to_process.IsMissing;
+
                 idx_isnan = isnan(this_data);
                 if any(idx_isnan)
                     if strcmpi(ts_to_process.DataAttributes{'Manifold',this_col}, 'circular')
-                        ts_to_process.Data.(this_col)(idx_isnan) = circ_interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                        domain = ts_to_process.DataAttributes{"Domain", this_col}{1};
+                        tol = range(domain)/2;
+                        this_data = unwrap(this_data, tol);
+                        this_data(idx_isnan,:) = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                        Data_to_process{:, this_col} = rewrap(this_data, tol);
+                        Data_to_process{:, this_col} = fillmissing(Data_to_process{:, this_col}, 'nearest');
+                        
                     else
-                        ts_to_process.Data.(this_col)(idx_isnan) = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                        new_data = interp1(time(~idx_isnan), this_data(~idx_isnan), time(idx_isnan));
+                        Data_to_process{idx_isnan, this_col} = new_data;
+                        Data_to_process{:, this_col} = fillmissing(Data_to_process{:, this_col}, 'nearest');
                     end
+                    IsMissing_to_update{idx_isnan, this_col} = true(sum(idx_isnan),1);
                 end
+
+                % Add Processed data to builder and build
+                ts_builder = ts_builder.add_Data(Data_to_process);
+                ts_builder = ts_builder.add_IsMissing(IsMissing_to_update);
+                ts_to_process = ts_builder.build();
             end
         end
 
@@ -140,7 +162,21 @@ function fn_handle = create_processor(core_fn, varargin)
             ts_processed = ts_builder.build();
         end
 
-        % Drop Input Columns is they aren't being kept
+        if config.InterpolateNullData
+            ts_builder = TimeSeriesBuilder.copy(ts_processed);
+            Data = ts_processed.Data;
+
+            col_names = ts_processed.IsMissing.Properties.VariableNames;
+            for idx_col = 1:length(col_names)
+                idx_missing = ts_processed.IsMissing{:, col_names{idx_col}};
+                Data{idx_missing, col_names{idx_col}} = nan;
+            end
+
+            ts_builder = ts_builder.add_Data(Data);
+            ts_processed = ts_builder.build();
+        end
+
+        % Drop Input Columns if they aren't being kept
         if config.DropInputColumns
             ts_to_merge = ts_orig.drop(ColumnsToProcess);
         else
