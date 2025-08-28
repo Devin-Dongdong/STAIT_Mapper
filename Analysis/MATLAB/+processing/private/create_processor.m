@@ -96,8 +96,6 @@ function fn_handle = create_processor(core_fn, varargin)
             end
             
         end
-
-        
         
         %% Run Core Process
         % Run core processing function
