@@ -47,8 +47,9 @@ function [processed_Data, processed_Metadata, processed_IsAnomalous, ...
     % Resample .IsMissing
     if istable(IsMissing)
         is_missing = double(IsMissing{:,:}); % Convert to double to use interp1
-        processed_IsMissing = logical(interp1(time, is_missing, new_time,...
-            'nearest'));
+        processed_IsMissing = interp1(time, is_missing, new_time,'nearest');
+        processed_IsMissing = fillmissing(processed_IsMissing, 'nearest');
+        processed_IsMissing = logical(processed_IsMissing);
         processed_IsMissing = array2table(processed_IsMissing, ...
             'VariableNames', IsMissing.Properties.VariableNames); 
     else

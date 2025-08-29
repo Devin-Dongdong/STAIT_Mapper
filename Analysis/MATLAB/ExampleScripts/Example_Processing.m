@@ -3,10 +3,8 @@
 % Contributors: Mike Nonte 
 
 %% Add STAIT to path if not already on path
-path_stait = 'C:\Users\mnonte\Documents\MATLAB\git\STAIT\Analysis\MATLAB\';
-if ~ismember(path, path_stait)
-    addpath(genpath(path_stait))
-end
+path_stait = 'C:\Users\mnonte\Documents\MATLAB\STAIT\';
+addpath(genpath(path_stait))
 
 %% NEW - The following line add the 'processing' namespace to the path. To
 % do this, the parent folder of '+processing' must be on the path. Note
@@ -16,11 +14,6 @@ end
 % The use of namespaces helps avoid conflicts/collisions in function names.
 
 import processing.*
-
-%% Clear Workspace
-close all
-clear
-clc
 
 %% Load Data
 path_level01 = 'C:\Users\mnonte\data\STRIKE\Study\level01\S00';

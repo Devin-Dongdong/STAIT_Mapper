@@ -7,7 +7,7 @@ function new_ts = apply_resample_by_timestamp(ts, new_timestamps, varargin)
 % to match the new timestamps
 %
 % Example Use:
-%   head = apply_resample(head, new_timestamps);
+%   head = apply_resample_by_timestamp(head, new_timestamps);
 %
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
 % number W911QX21D0004

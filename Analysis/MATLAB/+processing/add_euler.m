@@ -22,6 +22,11 @@ function new_ts = add_euler(ts, rot_order, varargin)
 % Contributors: Thomas Dang, Mike Nonte
 
 %%
+    % Check if rot_order was provided, set to default 'XYZ' if not provided
+    if ~exist('rot_order', 'var')
+        rot_order = 'XYZ';
+    end
+    
     % Check that the input is a TrackerSeries
     assert(isa(ts, 'TrackerSeries'), ...
         'Input TimeSeries must be a TrackerSeries.')
