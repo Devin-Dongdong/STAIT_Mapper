@@ -1,7 +1,12 @@
-restoredefaultpath
-addpath(genpath('C:\Users\mnonte\Documents\MATLAB\git\STAIT\Analysis\MATLAB'))
+%% Example_Actors.m
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
+% Contributors: Mike Nonte
 
-%%
+%% Add STAIT to Path
+stait_path = 'C:\Users\mnonte\Documents\MATLAB\STAIT\';
+addpath(genpath(stait_path))
+
+%% Clear Workspace
 close all
 clear
 clc
@@ -86,9 +91,9 @@ npcs_front_right_quadrant = my_actor_collection.filter_by_attributes('name', fn_
 info = my_actor_collection.describe();
 
 % Plot information on class_name attribute
-idx_class_name = strcmp(info_all.Attributes.attribute_name, 'class_name');
-list_class_name = info_all.Attributes.list_unique_values{idx_class_name};
-count_class_name = info_all.Attributes.count_unique_values{idx_class_name};
+idx_class_name = strcmp(info.Attributes.attribute_name, 'class_name');
+list_class_name = info.Attributes.list_unique_values{idx_class_name};
+count_class_name = info.Attributes.count_unique_values{idx_class_name};
 
 figure
 bar(count_class_name)

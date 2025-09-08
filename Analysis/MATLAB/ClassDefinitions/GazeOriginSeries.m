@@ -60,55 +60,6 @@ classdef GazeOriginSeries < TimeSeries
           end
       end
 
-      function ts = add_horizon_angles(obj)
-            % Useage: Add Azimuth and Elevation to GazeOriginSeries
-            %
-            % Example:
-            %   gaze_ts = GazeOriginSeries.add_horizo_agnlesn();
-            %
-            % Input:
-            %   Use dot notation to call method on object
-
-          ts = copy(obj);
- 
-          % Extract components
-          x = ts.Data.direction_x; % FORWARD
-          y = ts.Data.direction_y; % LEFT
-          z = ts.Data.direction_z; % UP
-
-          % Compute azimuth (angle in XY-plane from FORWARD)
-          horizon.azimuth = atan2(y, x); % Angle in Radians
-
-          % Compute elevation (angle above XY-plane)
-          horizon.elevation = atan2(z, sqrt(x.^2 + y.^2)); % Angle in Radians 
-
-          % Convert struct to table and horizontally concatenate
-          horizon_table = struct2table(horizon);
-          horizon_table = [ts.Data(:,'time'), horizon_table];
-
-          % create DataAttributes for new data
-          DataAttributes = {'s', 'radians', 'radians'; ...
-              'linear', 'circular', 'circular'; ...
-              [-inf,inf], [-pi,pi], [-pi,pi]};
-          DataAttributes = cell2table(DataAttributes, 'RowNames', {'Units', 'Manifold', 'Domain'}, ...
-              'VariableNames', horizon_table.Properties.VariableNames);
-          % create isMissing for new data
-          if istable(ts.IsMissing)
-            missing_array = repmat(ts.IsMissing.direction_x,1,length(fieldnames(horizon)));
-            missing_table = array2table(missing_array,"VariableNames",fieldnames(horizon));
-          else
-              missing_table = NaN;
-          end
-          % Create a new ts to hold horizon data
-          ts_horizon = TimeSeriesBuilder();
-          ts_horizon.add_Data(horizon_table)...
-              .add_DataAttributes(DataAttributes)...
-              .add_IsMissing(missing_table)...
-              .build(@GazeOriginSeries);
-          % FIXME - add IsAnomalous for horizon data
-          ts = TimeSeries.merge(ts, ts_horizon);
-      end
-
       function [gaze_shift_event, velMag] = detect_gaze_shifts(obj, cfg)
           % Useage: Detect Saccades using Nystrom-Holmqvist method
           %

@@ -37,10 +37,11 @@ function [processed_Data, processed_Metadata, processed_IsAnomalous, ...
     processed_History = History;
 
     % Perform Derivative
-    processed_Data{:, col_to_process} = [zeros(1, length(col_to_process)); ...
+    processed_Data{:, col_to_process} = [nan(1, length(col_to_process)); ...
                                          double(diff(processed_Data{:,col_to_process})) ./ ...
                                          double(diff(processed_Data.time/processed_Metadata.Timescaler))];
-
+    % Update first sample of IsMissing
+    processed_IsMissing{1,:} = deal(true);
     % Update Units in DataAttributes
     for idx_col = 1:length(col_to_process)
         this_col = col_to_process(idx_col);

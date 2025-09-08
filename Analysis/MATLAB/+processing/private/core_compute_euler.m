@@ -34,12 +34,27 @@ function [processed_Data, processed_Metadata, processed_IsAnomalous, ...
     % Check Inputs
     col_names = Data.Properties.VariableNames;
     col_names = col_names(~strcmp('time', col_names));
+    required_columns = {'forward_x', 'forward_y', 'forward_z', ...
+                           'left_x',    'left_y',    'left_z', ...
+                             'up_x',      'up_y',      'up_z'};
 
-    idx_missing = ~contains({'forward_x', 'forward_y', 'forward_z', ...
-                             'left_x', 'left_y', 'left_z', ...
-                             'up_x', 'up_y', 'up_z'}, col_names);
+    idx_missing = ~contains(required_columns, col_names);
 
     assert(~any(idx_missing), 'Data must contain forward/left/up vectors')
+
+    % Check that forward/left/up contain unitless vector representation
+    units = DataAttributes{'Units', required_columns};
+    for i = 1:length(units)
+        if isnan(units{i})
+            continue
+        end
+
+        if ischar(units{i})
+            if ~strcmp(units{i},'')
+                error('Euler representation can only be computed using forward/left/up orientation representation. Check that no additional operations have been applied that may have changed these columns, such as a derivative')
+            end
+        end
+    end
 
     % Extract components of the forward, left, and up vectors
     forward_x = Data.forward_x;  % Forward component (along +X)
