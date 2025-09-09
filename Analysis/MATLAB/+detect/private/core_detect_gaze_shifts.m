@@ -28,7 +28,7 @@ sample_rate = mode(1./diff(time));
 
 % Apply Median Filter
 if ~isempty(median_filt_order)
-    gaze_direction = medfilt1(gaze_direction, 2*floor((cfg.medLength*sample_rate)/2) + 1);
+    gaze_direction = medfilt1(gaze_direction, median_filt_order);
 end
 
 % Compute change in angle
@@ -42,7 +42,7 @@ rotational_velocity = abs(rotational_velocity);
 
 % Apply Savitzky-golay filter % FIXME - check if abs is needed first
 if ~isempty(sg_filt_order)     
-    rotational_velocity = sgolayfilt(rotational_velocity, 2, 2*floor((cfg.sgLength*sample_rate)/2) + 1);
+    rotational_velocity = sgolayfilt(rotational_velocity, 2, sg_filt_order);
 end
 
 % Detect rotation events
