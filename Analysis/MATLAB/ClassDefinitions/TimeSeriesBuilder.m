@@ -136,58 +136,68 @@ classdef TimeSeriesBuilder < handle
     %%
     methods (Access = private)
         function is_valid = check_Data(obj)
+            % Initialize warning_msg as a cell array
+            warning_msg = {};
 
             % check that data is in a table
             table_check = istable(obj.Data);
 
             if table_check == 0
-                table_msg = 'Data must be in a Table';
-                warning(table_msg);
+                warning_msg{end+1} = 'Data must be in a Table';
             end
 
             % check for 'time'
             column_names = obj.Data.Properties.VariableNames;
-
             if any(strcmp(column_names,'time'))
                 time_check = 1;
             else
                 time_check = 0;
-                time_msg = 'Timeseries must contain a field for Time';
-                warning(time_msg);
+                warning_msg{end+1} = 'Timeseries must contain a field for Time';
             end
 
             % loop through fields and check if data is numeric
-            obj_array = table2array(obj.Data);
-
-            for x=1:width(obj_array)
-                numeric_tf(x) = isnumeric(obj_array(:,x));
+            for x = 1:length(column_names)
+                numeric_tf(x) = isnumeric(obj.Data{:, column_names{x}});
             end
 
             non_numeric_columns = find(numeric_tf == 0);
-
+            
             if isempty(non_numeric_columns)
                 numeric_check = 1;
             else
                 numeric_check = 0;
-                numeric_msg = ['Columns ', num2str(non_numeric_columns), ' in data contain non-numeric types'];
-                warning(numeric_msg);
+                % Convert non-numeric column indices to a comma-separated string
+                non_numeric_str = strjoin(arrayfun(@num2str, non_numeric_columns, 'UniformOutput', false), ', ');
+                warning_msg{end+1} = ['Columns ', non_numeric_str, ' in data contain non-numeric types'];
             end
 
+            % Final Check
             final_check = [table_check, time_check, numeric_check];
             has_zero = any(final_check == 0, 'all');
 
             if has_zero == 1
-                is_valid = 'false';
+                is_valid = false;
+
+                for i = 1:length(warning_msg)
+                    warning(warning_msg{i});
+                end
+
             else
-                is_valid = 'true';
+                is_valid = true;
             end
 
+            
         end
-
 
         function is_valid = check_Metadata(obj)
+            TF = isnumeric(obj.Metadata.Timescaler);
+            if TF == 1
+                is_valid = true;
+            else
+                is_valid = false;
+            end
         end
-
+    
         function is_valid = check_IsAnomalous(obj)
         end
 
@@ -210,9 +220,8 @@ methods (Access = public)
     end
 
     function obj = add_Data(obj, Data)
-        assert(istable(Data), 'Data must be a table.')
-        assert(any(ismember(Data.Properties.VariableNames, 'time')), 'Data must contain a .time variable.')
         obj.Data = Data;
+        obj.check_Data;
     end
 
     function obj = add_Metadata(obj, Metadata)
