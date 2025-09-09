@@ -60,57 +60,5 @@ classdef GazeOriginSeries < TimeSeries
           end
       end
 
-      function [fixation_event,velMag] = detect_gaze_fixations(obj, cfg)
-          % Useage: Detect Fixations using an IVT method based on Nystrom-Holmqvist 
-          %
-          % Example:
-          %   [fixation_event, ~] = obj.detect_gaze_shifts(cfg) %replace '~' with 'variable_name' if velocity is not needed
-          %
-          % Input:
-          %   config structure containing filter parameters
-          %
-          %   cfg.minEventDuration = 0.2; %in seconds
-          %   cfg.velThresh = 10; %deg/s 
-          %   cfg.maxEventDuration = 2; %in seconds
-          %   cfg.applySG = false;  
-          %   cfg.sgLength = 0.2;
-          %   cfg.applyMed = true;
-          %   cfg.medLength = 0.2;
-
-          % Determine if cfg was specified, set default values if not
-          if nargin < 2
-
-              cfg.minEventDuration = 0.2; % in seconds
-              cfg.velThresh = 30; % deg/s
-              cfg.maxEventDuration = 2; % in seconds
-              cfg.applySG = true;
-              cfg.sgLength = 0.2;
-              cfg.applyMed = true;
-              cfg.medLength = 0.2;
-
-              %warning('Default config used. Please specify cfg parameters in main script and pass into function')
-              %help detect_gaze_shifts
-              %TODO revisit after implementing config parser
-
-          end
-
-          % Validate Gaze Data
-          obj.check_data
-
-          % Run detectGazeFixations
-          time = double(obj.time)/obj.Metadata.Timescaler;
-          eye_unit_vector = [obj.direction_x, ...
-              obj.direction_y, ...
-              obj.direction_z];
-
-          [start_time, stop_time, velMag] = detectGazeFixations(eye_unit_vector, time, cfg);
-
-          % Construct an event table to store Fixation start and stop times
-          n_row = length(start_time);
-          type = repmat({'Fixation'}, n_row,1);
-          fixation_event = table(type, start_time, stop_time);
-
-      end
-
    end
 end
