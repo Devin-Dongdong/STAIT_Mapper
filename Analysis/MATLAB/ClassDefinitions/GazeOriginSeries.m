@@ -60,59 +60,6 @@ classdef GazeOriginSeries < TimeSeries
           end
       end
 
-      function [gaze_shift_event, velMag] = detect_gaze_shifts(obj, cfg)
-          % Useage: Detect Saccades using Nystrom-Holmqvist method
-          %
-          % Example:
-          %   [gaze_event, ~] = obj.detect_gaze_shifts(cfg) %replace '~' with 'variable_name' if velocity is not needed
-          %
-          % Input:
-          %   config structure containing filter parameters
-          %
-          %   cfg.minEventDuration = 0.05;
-          %   cfg.velThresh = 30; %deg/s
-          %   cfg.maxEventDuration = 3;
-          %   cfg.applySG = false;  % do not apply SGolay and Sinc at the same time
-          %   cfg.sgLength = 0.2;
-          %   cfg.applyMed = true;
-          %   cfg.medLength = 0.2;
-
-          % Determine if cfg was specified, set default values if not
-          if nargin < 2
-
-              cfg.minEventDuration = 0.05;
-              cfg.velThresh = 200; %deg/s
-              cfg.maxEventDuration = 1;
-              cfg.applySG = true;
-              cfg.sgLength = 0.2;
-              cfg.applyMed = true;
-              cfg.medLength = 0.2;
-
-              %warning('Default config used. Please specify cfg parameters in main script and pass into function')
-              %help detect_gaze_shifts
-              %TODO revisit after implementing config parser
-
-          end
-          % Validate Gaze Data
-          obj.check_data
-
-          % Run detectGazeShifts
-          time = double(obj.time)/obj.Metadata.Timescaler; % conversion to seconds
-          eye_unit_vector = [obj.direction_x, ...
-              obj.direction_y, ...
-              obj.direction_z];
-
-          eye_unit_vector = eye_unit_vector./vecnorm(eye_unit_vector,2,2);
-
-          [start_time, stop_time, velMag] = detectGazeShifts(eye_unit_vector, time, cfg);
-
-          % Construct an event table to store saccade start and stop times
-          n_row = length(start_time);
-          type = repmat({'Saccade'}, n_row,1);
-          gaze_shift_event = table(type, start_time, stop_time);
-
-      end
-
       function [fixation_event,velMag] = detect_gaze_fixations(obj, cfg)
           % Useage: Detect Fixations using an IVT method based on Nystrom-Holmqvist 
           %
