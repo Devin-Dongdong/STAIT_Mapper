@@ -9,6 +9,12 @@ function saccade_events = gaze_saccade(gaze, min_duration, max_duration, ...
 %       saccades below this threshold will be removed (default: 20ms)
 %   max_duration: Maximum duration (in ms) allowed for a saccade - detected
 %       saccades above this threshold will be removed (default: 300ms)
+%   min_velocity: Minimum velocity threshold - after saccade detection is
+%       performed, saccades with a max velocity below this threshold will
+%       be removed (default: 50deg/s)
+%   max_velocity: maximum velocity threshold - after saccade detection is
+%       performed, saccades with a max velocity above this threshold will
+%       be removed (default: 300deg/s)
 %   threshold: Optional initial threshold to use in adaptive threshold 
 %       saccade detection. (default: 50deg/s)
 %   median_filt_order: Specifies order for an optiomal median filter. This 
@@ -30,7 +36,7 @@ function saccade_events = gaze_saccade(gaze, min_duration, max_duration, ...
 % number W911QX21D0004
 % Contributors: Mike Nonte
 
-%% Parse Inputs
+%% Check Inputs
 if ~isa(gaze, 'GazeOriginSeries')
     error('gaze input must be a GazeOriginSeries')
 end
@@ -142,4 +148,5 @@ saccade_events(idx_invalid,:) = [];
 saccade_events = renamevars(saccade_events, {'duration', ...
     'saccade_length', 'max_vel'}, {'duration_ms', 'length_deg', ...
     'max_velocity'});
+
 end
