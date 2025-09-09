@@ -3,8 +3,8 @@
 % TimeSeries class definition. This simplifies the process of creating a
 % new instance of TimeSeries
 %
-% Example Use - Copy .Data from a TimeSeries object. Modify the TimeSeries, 
-%  create a copy of the origingal TimeSeries object, replace the data with 
+% Example Use - Copy .Data from a TimeSeries object. Modify the TimeSeries,
+%  create a copy of the origingal TimeSeries object, replace the data with
 %  the modified data:
 %   head_orig = TrackerData.read_stait('filepath\filename');
 %   data_orig = head_orig.data;
@@ -13,7 +13,7 @@
 %                               .add_Data(data_proc) ...
 %                               .build(@TrackerData)
 %
-% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract 
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
 % number W911QX21D0004
 % Contributors: Mike Nonte, Robert Smith
 
@@ -47,14 +47,14 @@ classdef TimeSeriesBuilder < handle
             [Metadata, DataAttributes] = TimeSeriesBuilder.split_meta_attributes(Metadata);
 
             new_builder = TimeSeriesBuilder() ...
-                            .add_Data(Data) ...
-                            .add_IsMissing(IsMissing) ...
-                            .add_Metadata(Metadata) ...
-                            .add_DataAttributes(DataAttributes);
+                .add_Data(Data) ...
+                .add_IsMissing(IsMissing) ...
+                .add_Metadata(Metadata) ...
+                .add_DataAttributes(DataAttributes);
 
         end
     end
-    
+
     methods (Access = protected, Static = true)
         function json_data = read_json(fpath)
             fid = fopen(fpath);
@@ -62,8 +62,8 @@ classdef TimeSeriesBuilder < handle
             str = char(raw');
             fclose(fid);
             json_data = jsondecode(str);
-        end 
-        
+        end
+
         function [Metadata, DataAttributes] = split_meta_attributes(Metadata)
             % FIXME - enforce checks on attributes, column names
             if isfield(Metadata, 'DataAttributes')
@@ -86,7 +86,7 @@ classdef TimeSeriesBuilder < handle
             else
                 DataAttributes = nan;
             end
-            
+
         end
 
         function [Data, IsMissing] = read_data(fpath)
@@ -96,18 +96,18 @@ classdef TimeSeriesBuilder < handle
             Data = TimeSeriesBuilder.set_column_order(Data);
             [Data, IsMissing] = TimeSeriesBuilder.split_data_ismissing(Data);
         end
-        
+
         function Data = set_column_order(Data)
             col_names = Data.Properties.VariableNames;
             if ~ismember(col_names, 'time')
                 error('time column is missing')
             end
-        
+
             idx_time = find(strcmp(col_names, 'time'));
             if idx_time ~= 0
                 Data = movevars(Data, 'time', 'Before', col_names{1});
-            end            
-            
+            end
+
         end
 
         function [Data, IsMissing] = split_data_ismissing(Data)
@@ -131,12 +131,59 @@ classdef TimeSeriesBuilder < handle
             end
         end
     end
-    
-    
+
+
     %%
     methods (Access = private)
         function is_valid = check_Data(obj)
+
+            % check that data is in a table
+            table_check = istable(obj.Data);
+
+            if table_check == 0
+                table_msg = 'Data must be in a Table';
+                warning(table_msg);
+            end
+
+            % check for 'time'
+            column_names = obj.Data.Properties.VariableNames;
+
+            if any(strcmp(column_names,'time'))
+                time_check = 1;
+            else
+                time_check = 0;
+                time_msg = 'Timeseries must contain a field for Time';
+                warning(time_msg);
+            end
+
+            % loop through fields and check if data is numeric
+            obj_array = table2array(obj.Data);
+
+            for x=1:width(obj_array)
+                numeric_tf(x) = isnumeric(obj_array(:,x));
+            end
+
+            non_numeric_columns = find(numeric_tf == 0);
+
+            if isempty(non_numeric_columns)
+                numeric_check = 1;
+            else
+                numeric_check = 0;
+                numeric_msg = ['Columns ', num2str(non_numeric_columns), ' in data contain non-numeric types'];
+                warning(numeric_msg);
+            end
+
+            final_check = [table_check, time_check, numeric_check];
+            has_zero = any(final_check == 0, 'all');
+
+            if has_zero == 1
+                is_valid = 'false';
+            else
+                is_valid = 'true';
+            end
+
         end
+
 
         function is_valid = check_Metadata(obj)
         end
@@ -152,66 +199,66 @@ classdef TimeSeriesBuilder < handle
     end
 
 
-    methods (Access = public)
-        function obj = TimeSeriesBuilder()
-            obj.Data = nan;
-            obj.Metadata = nan;
-            obj.IsAnomalous = nan;
-            obj.IsMissing = nan;
-            obj.DataAttributes = nan;
-            obj.History = nan;
-        end
-
-        function obj = add_Data(obj, Data)
-            assert(istable(Data), 'Data must be a table.')
-            assert(any(ismember(Data.Properties.VariableNames, 'time')), 'Data must contain a .time variable.')
-            obj.Data = Data;
-        end
-
-        function obj = add_Metadata(obj, Metadata)
-            obj.Metadata = Metadata;
-        end
-
-        function obj = add_IsAnomalous(obj, IsAnomalous)
-            obj.IsAnomalous = IsAnomalous;
-        end
-
-        function obj = add_IsMissing(obj, IsMissing)
-            obj.IsMissing = IsMissing;
-        end
-
-        function obj = add_DataAttributes(obj, DataAttributes)
-            obj.DataAttributes = DataAttributes;
-        end
-
-        function obj = add_History(obj, History)
-            obj.History = History;
-        end
-
-        function obj = add_ConstructorHandle(obj, ConstructorHandle)
-            obj.ConstructorHandle = ConstructorHandle;
-        end
-
-        function ts = build(obj, fn)
-            % TODO - check that all required fields are populated and valid
-            % Check if .Data has timeseries data with a time column
-            % Check if metadata has required fields
-            % Check if IsAnomalous is populated - create table if missing
-            % Check if IsMissing is populated - create table if missing
-            % Check that columns of DataAttributes match Data and contain
-            % required information - populate any missing fields that can
-            % be inferred from data (ex: range)
-            if ~exist('fn', 'var')
-                fn = obj.ConstructorHandle;
-            end
-
-            % Check for valid DataAttributes
-
-            ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
-                obj.IsMissing, obj.DataAttributes, obj.History);
-
-            % ts.check_standard();
-        end
+methods (Access = public)
+    function obj = TimeSeriesBuilder()
+        obj.Data = nan;
+        obj.Metadata = nan;
+        obj.IsAnomalous = nan;
+        obj.IsMissing = nan;
+        obj.DataAttributes = nan;
+        obj.History = nan;
     end
+
+    function obj = add_Data(obj, Data)
+        assert(istable(Data), 'Data must be a table.')
+        assert(any(ismember(Data.Properties.VariableNames, 'time')), 'Data must contain a .time variable.')
+        obj.Data = Data;
+    end
+
+    function obj = add_Metadata(obj, Metadata)
+        obj.Metadata = Metadata;
+    end
+
+    function obj = add_IsAnomalous(obj, IsAnomalous)
+        obj.IsAnomalous = IsAnomalous;
+    end
+
+    function obj = add_IsMissing(obj, IsMissing)
+        obj.IsMissing = IsMissing;
+    end
+
+    function obj = add_DataAttributes(obj, DataAttributes)
+        obj.DataAttributes = DataAttributes;
+    end
+
+    function obj = add_History(obj, History)
+        obj.History = History;
+    end
+
+    function obj = add_ConstructorHandle(obj, ConstructorHandle)
+        obj.ConstructorHandle = ConstructorHandle;
+    end
+
+    function ts = build(obj, fn)
+        % TODO - check that all required fields are populated and valid
+        % Check if .Data has timeseries data with a time column
+        % Check if metadata has required fields
+        % Check if IsAnomalous is populated - create table if missing
+        % Check if IsMissing is populated - create table if missing
+        % Check that columns of DataAttributes match Data and contain
+        % required information - populate any missing fields that can
+        % be inferred from data (ex: range)
+        if ~exist('fn', 'var')
+            fn = obj.ConstructorHandle;
+        end
+
+        % Check for valid DataAttributes
+
+        ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
+            obj.IsMissing, obj.DataAttributes, obj.History);
+
+        % ts.check_standard();
+    end
+end
 
 end
