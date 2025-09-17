@@ -44,7 +44,26 @@ classdef GazeOriginSeries < TimeSeries
           obj = obj@TimeSeries(varargin{:});
           obj.ConstructorHandle = @GazeOriginSeries;
       end
-      
+
+      function is_valid = check_standard(obj)
+          %check data fields for required variable names
+          requiredFields = {'time','location_x','location_y','location_z', ...
+            'direction_x', 'direction_y','direction_z'};
+          actualFields = obj.Data.Properties.VariableNames;
+
+          for ix = 1:length(requiredFields)
+              TF(ix,:) = strcmp(actualFields,requiredFields(ix));
+          end
+          
+          if sum(sum(TF)) == length(requiredFields)
+            is_valid = true;
+          else
+              is_valid = false;
+              missingIx = ~find(sum(TF) == 1);
+              error('Gaze data is missing required fields in data');
+          end
+      end
+
       function check_data(obj)
           requiredFields = {'time','location_x','location_y','location_z', ...
             'direction_x', 'direction_y','direction_z'};
