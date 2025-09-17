@@ -200,6 +200,7 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             end
 
         end
+
     end
 
     %% Public Static Methods
@@ -221,6 +222,7 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
        function obj = TimeSeries(Data, Metadata, IsAnomalous, IsMissing, DataAttributes, History)
             % FIXME - assert types, ensure TimeSeries is built from
             % TimeSeriesBuilder
+            
             obj.Data = Data;
             obj.Metadata = Metadata;
             obj.IsAnomalous = IsAnomalous;
@@ -229,8 +231,17 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
             obj.History = History;
             obj.ConstructorHandle = @TimeSeries;
 
-        end
-        
+       end
+
+       function is_valid = check_standard(obj)
+           %check for required fields for timeseries data
+           requiredFields = {'time'};
+           TF = strcmp(obj.Data.Properties.VariableNames,requiredFields);
+           if sum(any(TF)) == length(requiredFields)
+               is_valid = true;
+           end
+       end
+
         % Write data to split pqt and json files
        function write_stait(obj, fpath)
            ts = copy(obj);
