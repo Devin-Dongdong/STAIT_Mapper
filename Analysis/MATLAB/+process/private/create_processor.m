@@ -99,7 +99,7 @@ function fn_handle = create_processor(core_fn, varargin)
                     % Determine Tolerance Value
                     this_col = list_unwrapped_col{i};
                     tol = range(DataAttributes_to_process{'Domain', this_col}{1}) / 2;
-                    Data_to_process.(this_col) = unwrap(ts_builder.Data.(this_col), tol);
+                    Data_to_process.(this_col) = unwrap(Data_to_process.Data.(this_col), tol);
                     DataAttributes_to_process{'Manifold', this_col} = {'linear'};
                     DataAttributes_to_process{'Domain', this_col} = {[-inf, inf]};
                 end

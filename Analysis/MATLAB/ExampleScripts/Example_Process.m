@@ -73,7 +73,11 @@ head_resampled = resample(head, 200);
 
 % While this seems advantageous at first, notice that now the builtin
 % MATLAB function 'resample' cannot be used:
-y = resample(randn(1e3,1), 1, 10);
+try
+    y = resample(randn(1e3,1), 1, 10);
+catch
+    warning('Error during call to resample')
+end
 
 % Namespace imports are local to the context in which they are called -
 % that means that an import does not add the functions within a namespace
@@ -96,16 +100,16 @@ clear process
 head = TrackerSeries.read_stait(path_head);
 head_resampled = process.resample(head,200);
 head_w_eul = process.add_euler(head_resampled, 'XYZ');
-head_w_eul_p = process.apply_derivative(head_w_eul);
+head_w_eul_p = process.derivative(head_w_eul);
 
 % Approach 2: 'Nest' processing steps:
-head = process.apply_derivative(process.add_euler(process.resample(TrackerSeries.read_stait(path_head), 200), 'XYZ'));
+head = process.derivative(process.add_euler(process.resample(TrackerSeries.read_stait(path_head), 200), 'XYZ'));
 
 % Approach 3: Chain processing steps using .pipe
 head = TrackerSeries.read_stait(path_head) ...
                     .pipe(@process.resample, 200) ...
                     .pipe(@process.add_euler, 'XYZ') ...
-                    .pipe(@process.apply_derivative);
+                    .pipe(@process.derivative);
 
 % In cases where additional analyses are to be performed on the
 % intermediate steps of a set of processes, Approach 1 can be beneficial.
