@@ -79,9 +79,10 @@ function [processed_Data, processed_Metadata, processed_IsAnomalous, ...
     
     % Resample .IsAnomalous
     if istable(IsAnomalous)
-        IsAnomalous = double(IsAnomalous{:,:}); % Convert to double to use interp1
-        processed_IsAnomalous = logical(interp1(time, IsAnomalous, new_time,...
-            'nearest'));
+        isanomalous = double(IsAnomalous{:,:}); % Convert to double to use interp1
+        processed_IsAnomalous = interp1(time, isanomalous, new_time,'nearest');
+        processed_IsAnomalous = fillmissing(processed_IsAnomalous, 'nearest');
+        processed_IsAnomalous = logical(processed_IsAnomalous);
         processed_IsAnomalous = array2table(processed_IsAnomalous, ...
             'VariableNames', IsAnomalous.Properties.VariableNames); 
     else
