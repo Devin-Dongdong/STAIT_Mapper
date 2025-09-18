@@ -5,17 +5,18 @@ function fn_handle = create_processor(core_fn, varargin)
     p_wrapper = inputParser;
     p_wrapper.addParameter('EnableColumnSelection', false, @islogical);
     p_wrapper.addParameter('DropInputColumns',      false, @islogical);
-    p_wrapper.addParameter('AddToInput',            true, @islogical);
-    p_wrapper.addParameter('InterpolateNullData',   true, @islogical);
-    p_wrapper.addParameter('UnwrapBeforeProcess',   true, @islogical);
-    p_wrapper.addParameter('RewrapAfterProcess',    true, @islogical);
+    p_wrapper.addParameter('AddToInput',            true,  @islogical);
+    p_wrapper.addParameter('InterpolateNullData',   true,  @islogical);
+    p_wrapper.addParameter('UnwrapBeforeProcess',   true,  @islogical);
+    p_wrapper.addParameter('RewrapAfterProcess',    true,  @islogical);
+    p_wrapper.addParameter('OutputClassHandle', []);
     p_wrapper.parse(varargin{:});
 
     process_config = p_wrapper.Results;
     
     fn_handle = @(ts, wrapper_varargin) process(ts, core_fn, process_config, wrapper_varargin);
 
-    function ts_new = process(ts, core_fn, config, process_varargin)
+    function ts_processed = process(ts, core_fn, config, process_varargin)
         % Create a copy of ts
         ts_orig = copy(ts);
 
@@ -127,17 +128,6 @@ function fn_handle = create_processor(core_fn, varargin)
             ts_to_process.IsAnomalous, ts_to_process.IsMissing, ...
             ts_to_process.DataAttributes, ts_to_process.History, core_varargin{:});
 
-        % Create a new TimeSeries object
-        new_ts_builder = TimeSeriesBuilder();
-        new_ts_builder = new_ts_builder.add_Data(processed_Data);
-        new_ts_builder = new_ts_builder.add_Metadata(processed_Metadata);
-        new_ts_builder = new_ts_builder.add_IsAnomalous(processed_IsAnomalous);
-        new_ts_builder = new_ts_builder.add_IsMissing(processed_IsMissing);
-        new_ts_builder = new_ts_builder.add_DataAttributes(processed_DataAttributes);
-        new_ts_builder = new_ts_builder.add_History(processesd_History);
-
-        ts_processed = new_ts_builder.build(ts.ConstructorHandle);
-
         %% Run Post-Process Options
         % Re-wrap circular columns if enabled - Note - use circ state
         % BEFORE processing to determine which columns are rewrapped -
@@ -148,49 +138,58 @@ function fn_handle = create_processor(core_fn, varargin)
         % TODO - add comparison to original data - wrapping/unwrapping can
         % introduce error if the new sample times have changed - see
         % resample and resample_by_timestamp
-        if config.RewrapAfterProcess && ~isempty(list_unwrapped_col)
-            % Create a new builder
-            ts_builder = TimeSeriesBuilder.copy(ts_processed);            
-            
+        if config.RewrapAfterProcess && ~isempty(list_unwrapped_col)                      
             for i = 1:length(idx_circular)
                 % Determine Tolerance Value
                 this_col = list_unwrapped_col{i};
                 % Get Tolerance from original data
                 orig_domain = ts_orig.DataAttributes{'Domain', this_col}{1};
                 tol = range(orig_domain) / 2;
-                ts_builder.Data.(this_col) = rewrap(ts_builder.Data.(this_col), tol);
-                ts_builder.DataAttributes{'Manifold', this_col} = {'circular'};
-                ts_builder.DataAttributes{'Domain', this_col} = {orig_domain};
+                processed_Data.(this_col) = rewrap(processed_Data.(this_col), tol);
+                processed_DataAttributes{'Manifold', this_col} = {'circular'};
+                processed_DataAttributes{'Domain', this_col} = {orig_domain};
             end
-            ts_processed = ts_builder.build();
         end
 
         if config.InterpolateNullData
-            ts_builder = TimeSeriesBuilder.copy(ts_processed);
-            Data = ts_processed.Data;
-
-            col_names = ts_processed.IsMissing.Properties.VariableNames;
+            col_names = processed_IsMissing.Properties.VariableNames;
             for idx_col = 1:length(col_names)
-                idx_missing = ts_processed.IsMissing{:, col_names{idx_col}};
-                Data{idx_missing, col_names{idx_col}} = nan;
+                idx_missing = processed_IsMissing{:, col_names{idx_col}};
+                processed_Data{idx_missing, col_names{idx_col}} = nan;
             end
-
-            ts_builder = ts_builder.add_Data(Data);
-            ts_processed = ts_builder.build();
         end
 
         % Drop Input Columns if they aren't being kept
         if config.DropInputColumns
-            ts_to_merge = ts_orig.drop(ColumnsToProcess);
-        else
-            ts_to_merge = ts_orig;
+            ts_orig = ts_orig.drop(ColumnsToProcess);
         end
 
         % Merge with input if enabled
         if config.AddToInput
-            ts_new = ts_to_merge.concat(ts_processed);
+            col_names_processed = processed_Data.Properties.VariableNames;
+            col_names_to_merge = col_names_processed(~strcmp(col_names_processed, 'time'));
+            
+            processed_Data = [ts_orig.Data, processed_Data(:, col_names_to_merge)];
+            processed_IsAnomalous = [ts_orig.IsAnomalous, processed_IsAnomalous];
+            processed_IsMissing = [ts_orig.IsMissing, processed_IsMissing];
+            processed_DataAttributes = [ts_orig.DataAttributes, processed_DataAttributes(:, col_names_to_merge)];
+        end
+
+        %% Build new ts
+        new_ts_builder = TimeSeriesBuilder();
+        new_ts_builder = new_ts_builder.add_Data(processed_Data);
+        new_ts_builder = new_ts_builder.add_Metadata(processed_Metadata);
+        new_ts_builder = new_ts_builder.add_IsAnomalous(processed_IsAnomalous);
+        new_ts_builder = new_ts_builder.add_IsMissing(processed_IsMissing);
+        new_ts_builder = new_ts_builder.add_DataAttributes(processed_DataAttributes);
+        new_ts_builder = new_ts_builder.add_History(processesd_History);
+
+        % If an output class constructor is specified, use it to build,
+        % otherwise use the same class constructor as the input type
+        if isempty(config.OutputClassHandle)
+            ts_processed = new_ts_builder.build(ts.ConstructorHandle);
         else
-            ts_new = ts_processed;
+            ts_processed = new_ts_builder.build(config.OutputClassHandle);
         end
 
     end

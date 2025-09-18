@@ -336,7 +336,7 @@ methods (Access = public)
         
         % check for data
         if ~istable(obj.Data)
-        error('Data is a required property to build a TimeSeries');
+            error('Data is a required property to build a TimeSeries');
         end
 
         % check for Metadata
@@ -379,7 +379,7 @@ methods (Access = public)
         is_valid = ts.check_standard;
 
         if ~is_valid
-            error('Cannot build due to non-compliance with data standard. Please check standard requirements');
+            warning('Cannot build due to non-compliance with data standard. Please check STAIT standard requirements');
         end
 
     end
