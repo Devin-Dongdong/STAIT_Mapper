@@ -1,5 +1,5 @@
-function new_ts = apply_derivative(ts, varargin)
-%% apply_derivative.m
+function new_ts = derivative(ts, varargin)
+%% derivative.m
 % Applies a first-order time derivatimve to every column of Data (except
 % time). The time-derivative column replaces the original column of Data.
 % The argument 'ColumnsToProcess' can be used to select which columns to

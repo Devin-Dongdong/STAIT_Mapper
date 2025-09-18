@@ -1,5 +1,5 @@
-function new_ts = apply_median_filt(ts, filt_ord, varargin)
-%% apply_median_filt.m
+function new_ts = median_filt(ts, filt_ord, varargin)
+%% median_filt.m
 % Applies a median filter (see medfilt1.m documentation) with a filter
 % length defined by filt_ord. By default, all columns of Data (except time)
 % are filtered. To select specific variables for filtering, use the
