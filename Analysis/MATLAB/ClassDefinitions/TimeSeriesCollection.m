@@ -38,15 +38,6 @@ classdef TimeSeriesCollection < matlab.mixin.Copyable
             tsc = tsc.class_method('pipe', fn_handle, varargin{:});
         end
 
-        function tsc = resample(obj, sample_rate)
-            tsc = copy(obj);
-            tsc = tsc.class_method('resample', sample_rate);
-        end
-
-        function tsc = derivative(obj)
-            tsc = copy(obj);
-            tsc = tsc.class_method('derivative');
-        end
     end
 
 end
