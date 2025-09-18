@@ -50,7 +50,7 @@ function fn_handle = create_processor(core_fn, varargin)
         Metadata_to_process       = ts_orig.Metadata;
         IsAnomalous_to_process    = ts_orig.IsAnomalous(:, ColumnsToProcess);
         IsMissing_to_process      = ts_orig.IsMissing(:, ColumnsToProcess);
-        DataAttributes_to_process = ts_orig.DataAttributes(:, ColumnsToProcess);
+        DataAttributes_to_process = ts_orig.DataAttributes(:, ['time', ColumnsToProcess]);
         History_to_process        = ts_orig.History;
         
         % Interpolate Missing data if enabled - FIXME = handle cases where
