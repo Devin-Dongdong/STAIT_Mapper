@@ -127,7 +127,7 @@ max_vel = nan(length(start_idx),1);
 median_velocity = nan(length(start_idx),1);
 for i = 1:length(start_idx)
     vel_slice = rotational_velocity(start_idx(i):stop_idx(i));
-    max_vel(i) = max(vel_slice);
+    max_vel(i) = max(abs(vel_slice));
     median_velocity(i) = nanmedian(vel_slice);
 end 
 
