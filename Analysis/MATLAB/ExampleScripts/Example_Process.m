@@ -15,6 +15,11 @@
 path_stait = 'C:\Users\mnonte\Documents\MATLAB\STAIT\';
 addpath(genpath(path_stait))
 
+%% Clean Up Workspace
+close all
+clear
+clc
+
 %% Set path to example data
 path_head = 'C:\Users\mnonte\data\STRIKE\Study\level01\S00\vr_head';
 
