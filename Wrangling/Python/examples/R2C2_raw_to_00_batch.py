@@ -11,8 +11,8 @@ Contributors: Mike Nonte
 
 # %%
 import os
-from STAIT.wrangling import hololens2 as hl
-from STAIT.wrangling.general import dict_to_stait
+from stait.wrangling import hololens2 as hl
+from stait.wrangling.general import dict_to_stait
 
 # %% Set Paths to raw and level01 data
 dir_raw = '/raw/'
