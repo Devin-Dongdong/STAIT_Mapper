@@ -15,85 +15,93 @@ clear
 clc
 
 %% Set path to example data
-path_gaze = 'C:\Users\mnonte\data\STRIKE\Study\level01\S07\vr_gaze_main';
+path_gaze = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_gaze_main';
 
 %% Load Gaze Data
+% Load gaze data as a GazeOriginSeries object. Use pipe to chain the
+% resample process with the load operation. Here we will resample to 200Hz
+% to reduce processing time.
+
 gaze = GazeOriginSeries.read_stait(path_gaze) ...
                        .pipe(@process.resample, 200);
 
 %% (Optional) Slice Data to Region of Interest
-time_win = [1500, 1560] * gaze.Metadata.Timescaler;
+% Visualizing saccade events in long recordings can be difficult due to the
+% high number of saccades that need to be drawn on plots. For this example
+% we will just look at a segment of data. If you are using the STRIKE
+% example data, the window of time has a region with easy to visualize gaze
+% shifts. If you are using a different dataset - you may want to comment
+% out this line first, identify a region you want to analyze, update the
+% time boundaries, and re-run the script.
+time_win = [170, 185] * gaze.Metadata.Timescaler;
 gaze = gaze.slice_time(time_win(1), time_win(2));
 
 %% Detect Gaze Events
-min_duration = [];
-max_duration = 100;
-min_velocity = -inf;
-max_velocity = inf;
-threshold = 50;
+% Functions in the detect namespace follow a common pattern: they receive
+% one or more TimeSeries as input, and return a table containing a set of
+% events. All event tables will contain columns for start_time, stop_time,
+% and type (string or numeric label for each event). In the future, STAIT
+% may implement an Event Class that implements common methods for analyzing
+% event data and enforces the event table structure.
+% 
+% We will use the detect function 'gaze_saccade' to identify gaze shifts in
+% the loaded eye-tracking data. Check the comment block at the top of that
+% function for full information on parameter units and default values
+min_duration = []; % use default min duration
+max_duration = 100; % ms
+min_velocity = -inf; % set no limit on velocity
+max_velocity = inf; % set no limit on velocity
+threshold = 50; % deg/s
 
-median_filt_order = 101;
-sg_filt_length = 21;
+median_filt_order = 101; % samples
+sg_filt_length = []; % do not use sg filt
 
+% Functions in the detect namespace will accept one or more TimeSeries
+% objects, followed by any input parameters implemented in the detection
+% algorithm
 gaze_shift_events = detect.gaze_saccade(gaze, min_duration, ...
     max_duration, min_velocity, max_velocity, threshold, ...
     median_filt_order, sg_filt_length);
 
-%% Add the Derivative of Horizon Angles for Visualization
-gaze = gaze.pipe(@add_gaze_shift_mag) ...
-           .pipe(@process.add_azieli) ...
+%% Process Gaze for Visualization
+% The saccade detection algorithm performs additional processing steps on
+% the gaze data to help identify gaze shifts. Since these copies of the
+% data only exist in the scope of the detection function, we will not see
+% those changes reflected in the original data. To aid in visualization, we
+% apply some basic processing steps here:
+gaze = gaze.pipe(@process.add_azieli) ...
            .pipe(@process.median_filt, median_filt_order, ...
-                 'ColumnsToProcess', {'azimuth', 'elevation'}) ...
-           .pipe(@process.derivative, 'ColumnsToProcess', {'azimuth', ...
+                 'ColumnsToProcess', {'azimuth', 'elevation'});
+gaze_p = gaze.pipe(@process.derivative, 'ColumnsToProcess', {'azimuth', ...
                  'elevation'});
 
 %% Visualize
 figure
+tiledlayout(2,1,'TileSpacing', 'tight')
+nexttile
 plot(gaze.Data.time / gaze.Metadata.Timescaler, ...
      gaze.Data.azimuth, 'k');
 hold on
 plot(gaze.Data.time / gaze.Metadata.Timescaler, ...
      gaze.Data.elevation, 'r');
 xline(gaze_shift_events.start_time / gaze.Metadata.Timescaler, 'b')
+ylabel('Angle (deg)')
+legend({'Azimuth', 'Elevation'})
+ylim([-180 180])
+set(gca, 'ytick', -180:60:180, 'xtick', [])
 hold off
 grid on
 
-%% Visualize
-figure
-plot(gaze.Data.time / gaze.Metadata.Timescaler, ...
-     abs(gaze.Data.gaze_shift_rate), 'k');
+nexttile
+plot(gaze_p.Data.time / gaze_p.Metadata.Timescaler, ...
+     gaze_p.Data.azimuth, 'k');
 hold on
-xline(gaze_shift_events.start_time / gaze.Metadata.Timescaler, 'r')
+plot(gaze_p.Data.time / gaze_p.Metadata.Timescaler, ...
+     gaze_p.Data.elevation, 'r');
+xline(gaze_shift_events.start_time / gaze_p.Metadata.Timescaler, 'b')
+ylabel('Rotational Velocity (deg/s)')
 hold off
 grid on
-
-%% Functions
-function ts_processed = add_gaze_shift_mag(ts)
-    Data = ts.Data;
-    gaze_dir = [Data.direction_x, Data.direction_y, Data.direction_z];
-    idx_nan = any(isnan(gaze_dir),2);
-    gaze_dir(idx_nan,:) = interp1(Data.time(~idx_nan), gaze_dir(~idx_nan,:), Data.time(idx_nan));
-    gaze_dir = fillmissing(gaze_dir, 'previous');
-
-    gaze_dir = gaze_dir./vecnorm(gaze_dir,2, 2);
-    delta_theta = acosd(dot(gaze_dir(1:end-1,:), gaze_dir(2:end,:),2));
-    gaze_shift_rate = [nan; delta_theta ./ diff(Data.time / ts.Metadata.Timescaler)];
-    gaze_shift_rate(idx_nan,:) = nan;
-    Data.gaze_shift_rate = gaze_shift_rate;
-
-    DataAttributes = ts.DataAttributes;
-    IsMissing = ts.IsMissing;
-    IsAnomalous = ts.IsAnomalous;
-
-    DataAttributes.gaze_shift_rate = {'deg/s'; 'linear'; [-inf inf]};
-    IsMissing.gaze_shift_rate = idx_nan;
-    IsAnomalous.gaze_shift_rate = false(height(IsAnomalous),1);
-
-    ts_builder = TimeSeriesBuilder.copy(ts);
-    ts_builder = ts_builder.add_Data(Data);
-    ts_builder = ts_builder.add_DataAttributes(DataAttributes);
-    ts_builder = ts_builder.add_IsMissing(IsMissing);
-    ts_builder = ts_builder.add_IsAnomalous(IsAnomalous);
-
-    ts_processed = ts_builder.build();
-end
+xlabel('Time (s)')
+ylim([-1000 1000])
+set(gca, 'ytick', -1000:250:1000)

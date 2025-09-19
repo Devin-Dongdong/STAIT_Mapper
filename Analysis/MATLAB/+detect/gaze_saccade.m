@@ -88,6 +88,9 @@ if ~isempty(median_filt_order)
     gaze_direction = medfilt1(gaze_direction, median_filt_order);
 end
 
+% Ensure gaze_direction is still a unit vector
+gaze_direction = gaze_direction./vecnorm(gaze_direction,2,2);
+
 % Compute change in angle
 delta_omega = real(acosd(dot(gaze_direction(1:end-1,:), gaze_direction(2:end,:),2)));
 
