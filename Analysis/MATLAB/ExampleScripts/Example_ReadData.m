@@ -2,24 +2,19 @@
 % Developed by DCS Corp for DEVCOM Army Research Laboratory under contract number W911QX21D0004
 % Contributors: Mike Nonte 
 
-%% Clear Workspace
+%% Add STAIT to path if not already on path
+path_stait = 'C:\Users\mnonte\Documents\MATLAB\STAIT\';
+addpath(genpath(path_stait))
+
+%% Clean Up Workspace
 close all
 clear
 clc
 
-%% Set Paths
-% Set path the STAIT Analysis
-path_stait = '';
-
-% Add STAIT Analysis and its subfolders to the MATLAB path. This will allow
-% MATLAB to use all STAIT Analysis code.
-addpath(genpath(path_stait))
-
-dir_level01 = '';
-
-path_head = fullfile(dir_level01, 'vr_head');
-path_gaze =  fullfile(dir_level01, 'vr_gaze_main');
-path_controller_right = fullfile(dir_level01, 'vr_controller_right');
+%% Set path to example data
+path_head = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_head';
+path_controller_right = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_controller_right';
+path_gaze = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_gaze_main';
 
 %% Loading TimeSeries Data
 % Any STAIT Level01 Timeseries file can be loaded as a TimeSeries object.

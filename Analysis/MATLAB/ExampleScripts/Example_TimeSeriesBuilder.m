@@ -17,7 +17,7 @@ clear
 clc
 
 %% Set path to example data
-path_head = 'C:\Users\mnonte\data\STRIKE\Study\level01\S00\vr_head';
+path_head = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_head';
 
 %% Creating New TimeSeries
 % The TimeSeries class enforces several requirements on data format. This

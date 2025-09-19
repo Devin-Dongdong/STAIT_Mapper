@@ -21,7 +21,7 @@ clear
 clc
 
 %% Set path to example data
-path_head = 'C:\Users\mnonte\data\STRIKE\Study\level01\S00\vr_head';
+path_head = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_head';
 
 %% Understanding Namespaces
 % MATLAB has many useful built-in functions for processing data that are
