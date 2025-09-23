@@ -97,13 +97,7 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
         end
 
         function update_History(obj)
-            workspace_names = {dbstack().name};
 
-            if ~iscell(obj.History)
-                obj.History = {workspace_names{2}};
-            else
-                obj.History = [obj.History; workspace_names(2)];
-            end
         end
 
         function ts = concat_horizontal(obj, ts_to_add)
@@ -466,7 +460,6 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
         function ts = pipe(obj, function_handle, varargin)
             assert(isa(function_handle, 'function_handle'), 'Input to pipe must be a handle to a function that returns a TimeSeries')
             ts = copy(obj);
-            ts.update_History();
             ts = function_handle(ts, varargin{:});
             assert(isa(ts, 'TimeSeries'), 'Pipe functions must return a TimeSeries')
 

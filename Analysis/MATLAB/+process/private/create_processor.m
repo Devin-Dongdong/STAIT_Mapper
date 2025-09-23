@@ -165,8 +165,8 @@ function fn_handle = create_processor(core_fn, varargin)
         end
 
         %% Update History - TODO - implement a history updating method in TimeSeries
-        stack_info = dbstack(0);
-        new_entry.function = {stack_info(end).name};
+        stack_info = dbstack(2);
+        new_entry.function = {stack_info(1).name};
         new_entry.arguments = {process_varargin};
         new_entry = struct2table(new_entry);
 
