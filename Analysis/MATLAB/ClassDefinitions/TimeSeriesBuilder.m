@@ -85,19 +85,9 @@ classdef TimeSeriesBuilder < handle
         
                 DataAttributes = cell2table(data, 'VariableNames', col_names, 'RowNames', row_names);
         
-                % TODO- move to DataAttributes check
-                % idx_nan = cellfun(@(x) any(isnan(x)), DataAttributes{'Units', :});
-                DataAttributes{'Units',:} = cellfun(@replace_nan_with_string, DataAttributes{'Units',:}, 'UniformOutput',false);
-        
                 Metadata = rmfield(Metadata, 'DataAttributes');
             else
                 DataAttributes = nan;
-            end
-        
-            function x = replace_nan_with_string(x)
-                if isnumeric(x) && isnan(x)
-                    x = '';
-                end
             end
         
         end
@@ -146,10 +136,10 @@ classdef TimeSeriesBuilder < handle
         % Methods used to generate missing TimeSeries Properties
         function IsMissing = populate_IsMissing(Data)
         
-            columnNames = Data.Properties.VariableNames;
+            col_names = Data.Properties.VariableNames;
             dimension_data = size(Data);
             IsMissing = false(dimension_data(1),dimension_data(2)-1);
-            IsMissing = array2table(IsMissing,"VariableNames",columnNames(2:end));
+            IsMissing = array2table(IsMissing,"VariableNames",col_names(2:end));
         
         end
         
@@ -163,236 +153,237 @@ classdef TimeSeriesBuilder < handle
         end
         
         % Validity checks for TimeSeries Properties
-        function is_valid = check_Data(Data)
-        
-            % check data is in a table
+        function Data = check_Data(Data)        
+            % Check that Data is a table
             if ~istable(Data)
                 error('Data must be in a Table');
             end
         
-            % check for 'time'
-            column_names = Data.Properties.VariableNames;
-        
-            if ~any(strcmp(column_names,'time'))
-                 error('Timeseries data must contain Time');
+            % Check for 'time' column in Data
+            col_names = Data.Properties.VariableNames;
+            if ~any(strcmp(col_names,'time'))
+                 error('Timeseries data must contain a time column');
             end
         
-            % check data is numeric
-            for x = 1:length(column_names)
-                numeric_tf(x) = isnumeric(Data{:, column_names{x}});
-            end
-        
-            non_numeric_columns = find(numeric_tf == 0);
-            
-            if ~isempty(non_numeric_columns)
-                % Convert non-numeric column indices to a comma-separated string
-                non_numeric_str = strjoin(arrayfun(@num2str, non_numeric_columns, 'UniformOutput', false), ', ');
-                error(['Columns ', non_numeric_str, ' in data must be numeric']);
-            end
-        
-            is_valid = true;
-        
+            % Check that all columns of Data are numeric
+            idx_numeric = varfun(@isnumeric, Data, 'InputVariables', col_names);
+            idx_numeric = [idx_numeric{1,:}];
+            if any(~idx_numeric)
+                non_numeric_str = strjoin(col_names(~idx_numeric), ', ');
+                error(['Columns: ', non_numeric_str, ' in Data are not numeric. TimeSeries Data must be numeric.']);
+            end      
         end
         
-        function is_valid = check_Metadata(Metadata)
-           
-            % check time scalar
+        function Metadata = check_Metadata(Metadata)           
+            % Check for valid Timescaler
+            if ~isfield(Metadata, 'Timescaler')
+                error('Metadata must contain a Timescaler field.')
+            end
+
             if ~isnumeric(Metadata.Timescaler)
                 error('Timescaler must be numeric');
             end
-        
-            is_valid = true;
-        
+     
         end
         
-        function is_valid = check_IsAnomalous(isAnomalous)
-        
-            % check it is a table
-            if ~istable(isAnomalous)
+        function IsAnomalous = check_IsAnomalous(IsAnomalous)       
+            % Check that IsAnomalous is a Table
+            if ~istable(IsAnomalous)
                 error('IsAnnomalous must be a Table');
             end
-            % check that it contains binary values
-            if ~all(all(ismember(table2array(isAnomalous), [0 1])))
+
+            % Check that all columns contain binary values
+            if ~all(all(ismember(table2array(IsAnomalous), [0 1])))
                 error('IsAnnomalous may only contain zeroes or ones')
             end
-        
-            is_valid = true;
-        
+
+            % Cast to logical
+            IsAnomalous{:,:} = logical(IsAnomalous{:,:});  
         end
         
-        function is_valid = check_IsMissing(IsMissing)
-            % check it is a table
+        function IsMissing = check_IsMissing(IsMissing)
+            % Check that IsMissing is a Table
             if ~istable(IsMissing)
                 error('IsMissing must be a Table');
             end
-            % check that it contains binary values
+
+            % Check that IsMissing contains binary values
             if ~all(all(ismember(table2array(IsMissing), [0 1])))
                 error('IsMissing may only contain zeroes or ones')
             end
         
-            is_valid = true;
+            % Cast to logical
+            IsMissing{:,:} = logical(IsMissing{:,:});
         end
         
-        function is_valid = check_DataAttributes(DataAttributes)
-            % check Row and Variables names for required fields. e.g. time 
+        function DataAttributes = check_DataAttributes(DataAttributes)
+            % Check Row and Variables names for required fields. e.g. time 
             req_row_list = {'Units','Manifold','Domain'};
             req_col_list = {'time'};
         
             DataAtr_RowNames = DataAttributes.Properties.RowNames;
             DataAtr_ColNames = DataAttributes.Properties.VariableNames;
         
-            for row_ix=1:length(req_row_list)
-                row_tf(row_ix,:) = (strcmp(DataAtr_RowNames,req_row_list(row_ix)));
-            end
+            row_tf = ismember(req_row_list, DataAtr_RowNames);
+            col_tf = ismember(req_col_list, DataAtr_ColNames);
         
-            for col_ix=1:length(req_col_list)
-                col_tf(col_ix,:) = sum(strcmp(DataAtr_ColNames,req_col_list(col_ix)));
-            end
-        
-            if ~(sum((sum(row_tf))) == length(req_row_list))
+            if ~all(row_tf)
                 error('Data Attributes requires row variables - Units, Manifold, or Domain');
             end
         
-            if ~(sum(col_tf) == length(req_col_list))
-                error('Data Attributes requires column variable - Time');
+            if ~all(col_tf)
+                error('Data Attributes requires column variable - time');
             end
         
-            % Check units, manifold, and domain entries
-            unitsList = {'s','cm', ''};
-            manifoldList = {'linear', 'circular', 'spherical'};
-        
-            % Units check
-            %TO DO: Use '' instead of NaN
-            %check.Units = all(ismember([DataAttributes{'Units',:}], manifoldList));
-        
-            % Manifold check
-            check.Manifold = all(ismember([DataAttributes{'Manifold',:}], manifoldList));
-        
-            if ~check.Manifold
+            % Check that entries in Manifold are supported
+            supported_manifolds = {'linear', 'circular'};
+            is_valid_manifold = all(ismember([DataAttributes{'Manifold',:}], supported_manifolds));
+            if ~is_valid_manifold
                 error('Invalid entry in DataAttributes Manifold')
             end
         
-            % Domain check
-            domainVals = DataAttributes{'Domain',:};
-            isValidDomain = @(x) isnumeric(x) && isvector(x) && numel(x)==2 && x(1)<x(2);
-            check.Domain = all(cellfun(isValidDomain, domainVals));
-        
-            if ~check.Domain
+            % Check that entries of Domain are formatted correctly
+            domain_vals = DataAttributes{'Domain',:};
+            check_domain = @(x) isnumeric(x) && isvector(x) && numel(x)==2 && x(1)<x(2);
+            is_valid_domain = all(cellfun(check_domain, domain_vals));    
+            if ~is_valid_domain
                 error('Invalid entry in DataAttributes Domain')
             end
-        
-            is_valid = true;
+
+            % Enforce rows in Domain
+            DataAttributes{'Domain',:} = cellfun(@force_row, DataAttributes{'Domain',:}, 'UniformOutput', false);
+
+            % Check for NaN in Units - NaN is numeric, causing 'Units' to
+            % have mixed types - this causes issues with accessing and
+            % modifying these variables. Replace NaN values with ''
+            DataAttributes{'Units',:} = cellfun(@replace_nan_with_string, DataAttributes{'Units',:}, 'UniformOutput',false);
+            
+            % Functions
+            function x = force_row(x)
+                if ~isrow(x)
+                    x = x';
+                end
+            end
+
+            function x = replace_nan_with_string(x)
+                if isnumeric(x) && isnan(x)
+                    x = '';
+                end
+            end
         end
         
     end
-%% Public Class Methods
-methods (Access = public)
-    function obj = TimeSeriesBuilder()
-        obj.Data = nan;
-        obj.Metadata = nan;
-        obj.IsAnomalous = nan;
-        obj.IsMissing = nan;
-        obj.DataAttributes = nan;
-        obj.History = nan;
+
+    %% Protected Class Methods
+    methods (Access = protected)
     end
 
-    function obj = add_Data(obj, Data)
-        obj.check_Data(Data);
-        obj.Data = Data;
-        
+    %% Public Class Methods
+    methods (Access = public)
+        function obj = TimeSeriesBuilder()
+            obj.Data = nan;
+            obj.Metadata = nan;
+            obj.IsAnomalous = nan;
+            obj.IsMissing = nan;
+            obj.DataAttributes = nan;
+            obj.History = nan;
+        end
+    
+        function obj = add_Data(obj, Data)
+            Data = obj.check_Data(Data);
+            obj.Data = Data;
+            
+        end
+    
+        function obj = add_Metadata(obj, Metadata)
+            Metadata = obj.check_Metadata(Metadata);    
+            obj.Metadata = Metadata;
+        end
+    
+        function obj = add_IsAnomalous(obj, IsAnomalous)
+            IsAnomalous = obj.check_IsAnomalous(IsAnomalous);
+            obj.IsAnomalous = IsAnomalous;
+        end
+    
+        function obj = add_IsMissing(obj, IsMissing)
+            IsMissing = obj.check_IsMissing(IsMissing);
+            obj.IsMissing = IsMissing;
+        end
+    
+        function obj = add_DataAttributes(obj, DataAttributes)
+            DataAttributes = obj.check_DataAttributes(DataAttributes);
+            obj.DataAttributes = DataAttributes;
+        end
+    
+        function obj = add_History(obj, History)
+            obj.History = History;
+        end
+    
+        function obj = add_ConstructorHandle(obj, ConstructorHandle)
+            obj.ConstructorHandle = ConstructorHandle;
+        end
+    
+        function ts = build(obj, fn)
+            % TODO - check that all required fields are populated and valid
+            % Check if .Data has timeseries data with a time column
+            % Check if metadata has required fields
+            % Check if IsAnomalous is populated - create table if missing
+            % Check if IsMissing is populated - create table if missing
+            % Check that columns of DataAttributes match Data and contain
+            % required information - populate any missing fields that can
+            % be inferred from data (ex: range)
+            
+            % check for data
+            if ~istable(obj.Data)
+                error('Data is a required property to build a TimeSeries');
+            end
+    
+            % check for Metadata
+            if ~isprop(obj,'Metadata')
+                error('Metadata is a required property to build a TimeSeries')
+            end
+            
+            if ~isfield(obj.Metadata,'Timescaler')
+                error('Metadata requires a field for Timescaler');
+            end
+    
+            % check for Data Attributes
+            if ~isprop(obj,'DataAttributes')
+                error('Metadata is a required property to build a TimeSeries')
+            end
+    
+            if ~(length(obj.Data.Properties.VariableNames) == length(obj.DataAttributes.Properties.VariableNames))
+                error('Data Attributes must contain same column names as Data');
+            end
+    
+            obj.check_DataAttributes(obj.DataAttributes); % run deep check
+    
+            % check for IsAnomalous
+            if ~istable(obj.IsAnomalous)
+                IsAnomalous = obj.populate_IsAnomalous(obj.Data);
+                obj.add_IsAnomalous(IsAnomalous);
+            end
+            
+            % check for IsMissing
+            if ~istable(obj.IsMissing)
+                IsMissing = obj.populate_IsMissing(obj.Data);
+                obj.add_IsMissing(IsMissing);
+            end
+    
+            if ~exist('fn', 'var')
+                fn = obj.ConstructorHandle;
+            end
+            
+            ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
+                obj.IsMissing, obj.DataAttributes, obj.History);
+            
+            is_valid = ts.check_standard;
+    
+            if ~is_valid
+                warning('Cannot build due to non-compliance with data standard. Please check STAIT standard requirements');
+            end
+    
+        end
     end
-
-    function obj = add_Metadata(obj, Metadata)
-        obj.check_Metadata(Metadata);    
-        obj.Metadata = Metadata;
-    end
-
-    function obj = add_IsAnomalous(obj, IsAnomalous)
-        obj.check_IsAnomalous(IsAnomalous);
-        obj.IsAnomalous = IsAnomalous;
-    end
-
-    function obj = add_IsMissing(obj, IsMissing)
-        obj.IsMissing = IsMissing;
-    end
-
-    function obj = add_DataAttributes(obj, DataAttributes)
-        obj.check_DataAttributes(DataAttributes);
-
-        % Replace 'NaN' units with ''
-        idx_nan = cellfun(@(x) any(isnan(x)), DataAttributes{'Units', :});
-
-        obj.DataAttributes = DataAttributes;
-    end
-
-    function obj = add_History(obj, History)
-        obj.History = History;
-    end
-
-    function obj = add_ConstructorHandle(obj, ConstructorHandle)
-        obj.ConstructorHandle = ConstructorHandle;
-    end
-
-
-    function ts = build(obj, fn)
-        % TODO - check that all required fields are populated and valid
-        % Check if .Data has timeseries data with a time column
-        % Check if metadata has required fields
-        % Check if IsAnomalous is populated - create table if missing
-        % Check if IsMissing is populated - create table if missing
-        % Check that columns of DataAttributes match Data and contain
-        % required information - populate any missing fields that can
-        % be inferred from data (ex: range)
-        
-        % check for data
-        if ~istable(obj.Data)
-            error('Data is a required property to build a TimeSeries');
-        end
-
-        % check for Metadata
-        if ~isprop(obj,'Metadata')
-            error('Metadata is a required property to build a TimeSeries')
-        end
-        
-        if ~isfield(obj.Metadata,'Timescaler')
-            error('Metadata requires a field for Timescaler');
-        end
-
-        % check for Data Attributes
-        if ~isprop(obj,'DataAttributes')
-            error('Metadata is a required property to build a TimeSeries')
-        end
-
-        if ~(length(obj.Data.Properties.VariableNames) == length(obj.DataAttributes.Properties.VariableNames))
-            error('Data Attributes must contain same column names as Data');
-        end
-
-        obj.check_DataAttributes(obj.DataAttributes); % run deep check
-
-        % check for IsAnomalous
-        if ~istable(obj.IsAnomalous)
-            obj.IsAnomalous = obj.populate_IsAnomalous(obj.Data);
-        end
-        
-        % check for IsMissing
-        if ~istable(obj.IsMissing)
-            obj.IsMissing = obj.populate_IsMissing(obj.Data);
-        end
-
-        if ~exist('fn', 'var')
-            fn = obj.ConstructorHandle;
-        end
-        
-        ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
-            obj.IsMissing, obj.DataAttributes, obj.History);
-        
-        is_valid = ts.check_standard;
-
-        if ~is_valid
-            warning('Cannot build due to non-compliance with data standard. Please check STAIT standard requirements');
-        end
-
-    end
-end
 
 end
