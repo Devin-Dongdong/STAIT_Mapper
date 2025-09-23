@@ -18,7 +18,7 @@
 % Contributors: Mike Nonte, Robert Smith
 
 classdef TimeSeriesBuilder < handle
-    properties
+    properties (Access = public)
         Data
         Metadata
         IsAnomalous
@@ -26,6 +26,16 @@ classdef TimeSeriesBuilder < handle
         DataAttributes
         History
         ConstructorHandle
+    end
+
+    properties (Access = private)
+        data_added = false
+        metadata_added = false
+        is_anomalous_added = false
+        is_missing_added = false
+        data_attributes_added = false
+        history_added = false
+        constructor_handle_added = false
     end
 
     %% Public Static Methods
@@ -271,11 +281,20 @@ classdef TimeSeriesBuilder < handle
                 end
             end
         end
-        
-    end
 
-    %% Protected Class Methods
-    methods (Access = protected)
+        function History = check_History(History)
+            % Placeholder for future check function
+        end
+
+        function ConstructorHandle = check_ConstructorHandle(ConstructorHandle)
+            % Check that the ConstructorHandle being added is supported
+            supported_handles = {@TimeSeries, @GazeOriginSeries, @TrackerSeries};
+            is_supported = cellfun(@(x) isequal(x, ConstructorHandle), supported_handles);
+            if ~any(is_supported)
+                error('ConstructorHandle is not recognized.')
+            end
+        end
+        
     end
 
     %% Public Class Methods
@@ -292,95 +311,104 @@ classdef TimeSeriesBuilder < handle
         function obj = add_Data(obj, Data)
             Data = obj.check_Data(Data);
             obj.Data = Data;
-            
+            obj.data_added = true;
         end
     
         function obj = add_Metadata(obj, Metadata)
             Metadata = obj.check_Metadata(Metadata);    
             obj.Metadata = Metadata;
+            obj.metadata_added = true;
         end
     
         function obj = add_IsAnomalous(obj, IsAnomalous)
             IsAnomalous = obj.check_IsAnomalous(IsAnomalous);
             obj.IsAnomalous = IsAnomalous;
+            obj.is_anomalous_added = true;
         end
     
         function obj = add_IsMissing(obj, IsMissing)
             IsMissing = obj.check_IsMissing(IsMissing);
             obj.IsMissing = IsMissing;
+            obj.is_missing_added = true;
         end
     
         function obj = add_DataAttributes(obj, DataAttributes)
             DataAttributes = obj.check_DataAttributes(DataAttributes);
             obj.DataAttributes = DataAttributes;
+            obj.data_attributes_added = true;
         end
     
         function obj = add_History(obj, History)
+            History = obj.check_History(History);
             obj.History = History;
+            obj.history_added = true;
         end
     
         function obj = add_ConstructorHandle(obj, ConstructorHandle)
+            ConstructorHandle = obj.check_ConstructorHandle(ConstructorHandle);
             obj.ConstructorHandle = ConstructorHandle;
+            obj.constructor_handle_added = true;
         end
     
-        function ts = build(obj, fn)
-            % TODO - check that all required fields are populated and valid
-            % Check if .Data has timeseries data with a time column
-            % Check if metadata has required fields
-            % Check if IsAnomalous is populated - create table if missing
-            % Check if IsMissing is populated - create table if missing
-            % Check that columns of DataAttributes match Data and contain
-            % required information - populate any missing fields that can
-            % be inferred from data (ex: range)
-            
-            % check for data
-            if ~istable(obj.Data)
+        function ts = build(obj, fn)            
+            % Check for required Properties
+            if ~obj.data_added
                 error('Data is a required property to build a TimeSeries');
             end
     
-            % check for Metadata
-            if ~isprop(obj,'Metadata')
-                error('Metadata is a required property to build a TimeSeries')
-            end
-            
-            if ~isfield(obj.Metadata,'Timescaler')
-                error('Metadata requires a field for Timescaler');
-            end
-    
-            % check for Data Attributes
-            if ~isprop(obj,'DataAttributes')
+            if ~obj.metadata_added
                 error('Metadata is a required property to build a TimeSeries')
             end
     
-            if ~(length(obj.Data.Properties.VariableNames) == length(obj.DataAttributes.Properties.VariableNames))
-                error('Data Attributes must contain same column names as Data');
+            if ~obj.data_attributes_added
+                error('DataAttributes is a required property to build a TimeSeries')
             end
-    
-            obj.check_DataAttributes(obj.DataAttributes); % run deep check
-    
-            % check for IsAnomalous
-            if ~istable(obj.IsAnomalous)
+
+            % Check for Properties that can be filled automatically if not
+            % added
+            if ~obj.is_anomalous_added
                 IsAnomalous = obj.populate_IsAnomalous(obj.Data);
                 obj.add_IsAnomalous(IsAnomalous);
             end
-            
-            % check for IsMissing
-            if ~istable(obj.IsMissing)
+
+            if ~obj.is_missing_added
                 IsMissing = obj.populate_IsMissing(obj.Data);
                 obj.add_IsMissing(IsMissing);
             end
     
-            if ~exist('fn', 'var')
-                fn = obj.ConstructorHandle;
+            % Check that column names in Data, DataAttributes, IsMissing,
+            % and IsAnomalous all match
+            col_Data = obj.Data.Properties.VariableNames;
+            col_DataAttributes = obj.DataAttributes.Properties.VariableNames;
+            col_IsAnomalous = obj.IsAnomalous.Properties.VariableNames;
+            col_IsMissing = obj.IsMissing.Properties.VariableNames;
+
+            if ~all(ismember(col_Data, col_DataAttributes))
+                error('Data Attributes must contain same column names as Data');
+            end
+
+            if ~all(ismember(col_Data, ['time', col_IsAnomalous]))
+                error('IsAnomalous must contain same column names as Data');
+            end
+
+            if ~all(ismember(col_Data, ['time', col_IsMissing]))
+                error('IsMissing must contain same column names as Data');
+            end
+
+            % If a ConstructorHandle is passed to build, add it so that it
+            % is checked
+            if exist('fn', 'var')
+                obj.add_ConstructorHandle(fn);
             end
             
-            ts = fn(obj.Data, obj.Metadata, obj.IsAnomalous, ...
-                obj.IsMissing, obj.DataAttributes, obj.History);
+            ts = obj.ConstructorHandle(obj.Data, obj.Metadata, ...
+                obj.IsAnomalous, obj.IsMissing, obj.DataAttributes, ...
+                obj.History);
             
+            % Check the new TimeSeries against its data standard
             is_valid = ts.check_standard;
-    
             if ~is_valid
-                warning('Cannot build due to non-compliance with data standard. Please check STAIT standard requirements');
+                error('Cannot build due to non-compliance with data standard. Please check STAIT standard requirements');
             end
     
         end
