@@ -22,10 +22,12 @@
 % Contributors: Mike Nonte, Robert Smith
 
 classdef TimeSeriesCollection < matlab.mixin.Copyable
-    properties
+    %% Public Properties
+    properties (GetAccess = public, SetAccess = protected)
         Collection
     end
 
+    %% Private Class Methods
     methods (Access = private)
         function tsc = class_method(obj, class_method_name, varargin)
             tsc = copy(obj);
@@ -36,6 +38,7 @@ classdef TimeSeriesCollection < matlab.mixin.Copyable
         end
     end
 
+    %% Public Class Methods
     methods (Access = public)
 
         function obj = TimeSeriesCollection()

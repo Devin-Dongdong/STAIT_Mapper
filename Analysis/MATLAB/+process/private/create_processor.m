@@ -113,7 +113,7 @@ function fn_handle = create_processor(core_fn, varargin)
         % Run core processing function
         [processed_Data, processed_Metadata, processed_IsAnomalous, ...
         processed_IsMissing, processed_DataAttributes, ...
-        processesd_History] = core_fn(Data_to_process, Metadata_to_process, ...
+        processed_History] = core_fn(Data_to_process, Metadata_to_process, ...
             IsAnomalous_to_process, IsMissing_to_process, ...
             DataAttributes_to_process, History_to_process, core_varargin{:});
 
@@ -164,6 +164,18 @@ function fn_handle = create_processor(core_fn, varargin)
             processed_DataAttributes = [ts_orig.DataAttributes, processed_DataAttributes(:, col_names_to_merge)];
         end
 
+        %% Update History - TODO - implement a history updating method in TimeSeries
+        stack_info = dbstack(0);
+        new_entry.function = {stack_info(end).name};
+        new_entry.arguments = {process_varargin};
+        new_entry = struct2table(new_entry);
+
+        if istable(processed_History)
+            processed_History = [processed_History; new_entry];
+        else
+            processed_History = new_entry;
+        end
+
         %% Build new ts
         new_ts_builder = TimeSeriesBuilder();
         new_ts_builder = new_ts_builder.add_Data(processed_Data);
@@ -171,7 +183,7 @@ function fn_handle = create_processor(core_fn, varargin)
         new_ts_builder = new_ts_builder.add_IsAnomalous(processed_IsAnomalous);
         new_ts_builder = new_ts_builder.add_IsMissing(processed_IsMissing);
         new_ts_builder = new_ts_builder.add_DataAttributes(processed_DataAttributes);
-        new_ts_builder = new_ts_builder.add_History(processesd_History);
+        new_ts_builder = new_ts_builder.add_History(processed_History);
 
         % If an output class constructor is specified, use it to build,
         % otherwise use the same class constructor as the input type

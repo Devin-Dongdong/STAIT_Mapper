@@ -22,9 +22,6 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
         IsMissing
         DataAttributes
         History
-    end
-
-    properties (GetAccess = public, SetAccess = protected)
         ConstructorHandle
     end
 

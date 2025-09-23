@@ -18,7 +18,7 @@
 % Contributors: Mike Nonte, Robert Smith
 
 classdef TimeSeriesBuilder < handle
-    properties (Access = public)
+    properties (GetAccess = public, SetAccess = protected)
         Data
         Metadata
         IsAnomalous
