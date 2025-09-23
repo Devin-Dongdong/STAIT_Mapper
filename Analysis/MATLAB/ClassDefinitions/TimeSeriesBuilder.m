@@ -28,8 +28,8 @@ classdef TimeSeriesBuilder < handle
         ConstructorHandle
     end
 
-    %%
-    methods (Static)
+    %% Public Static Methods
+    methods (Access = public, Static)
         function new_builder = copy(ts)
             new_builder = TimeSeriesBuilder();
             new_builder.Data = ts.Data;
@@ -40,22 +40,24 @@ classdef TimeSeriesBuilder < handle
             new_builder.History = ts.History;
             new_builder.ConstructorHandle = ts.ConstructorHandle;
         end
-
+        
         function new_builder = read_stait(fpath)
-            [Data, IsMissing] = TimeSeriesBuilder.read_data([fpath, '.pqt']);
-            Metadata = TimeSeriesBuilder.read_json([fpath, '.json']);
-            [Metadata, DataAttributes] = TimeSeriesBuilder.split_meta_attributes(Metadata);
-
-            new_builder = TimeSeriesBuilder() ...
-                .add_Data(Data) ...
-                .add_IsMissing(IsMissing) ...
-                .add_Metadata(Metadata) ...
-                .add_DataAttributes(DataAttributes);
-
-        end
+        [Data, IsMissing] = TimeSeriesBuilder.read_data([fpath, '.pqt']);
+        Metadata = TimeSeriesBuilder.read_json([fpath, '.json']);
+        [Metadata, DataAttributes] = TimeSeriesBuilder.split_meta_attributes(Metadata);
+    
+        new_builder = TimeSeriesBuilder() ...
+            .add_Data(Data) ...
+            .add_IsMissing(IsMissing) ...
+            .add_Metadata(Metadata) ...
+            .add_DataAttributes(DataAttributes);
+    
+    end
     end
 
+    %% Protected Static Methods
     methods (Access = protected, Static = true)
+        % Methods used to load and format data
         function json_data = read_json(fpath)
             fid = fopen(fpath);
             raw = fread(fid,inf);
@@ -63,7 +65,7 @@ classdef TimeSeriesBuilder < handle
             fclose(fid);
             json_data = jsondecode(str);
         end
-
+        
         function [Metadata, DataAttributes] = split_meta_attributes(Metadata)
             % FIXME - enforce checks on attributes, column names
             if isfield(Metadata, 'DataAttributes')
@@ -72,59 +74,59 @@ classdef TimeSeriesBuilder < handle
                 row_names = fields(DataAttributes.time);
                 n_col = length(col_names);
                 n_row = length(row_names);
-
+        
                 data = cell(n_row, n_col);
-
+        
                 for idx_row = 1:n_row
                     for idx_col = 1:n_col
                         data{idx_row, idx_col} = DataAttributes.(col_names{idx_col}).(row_names{idx_row});
                     end
                 end
-
+        
                 DataAttributes = cell2table(data, 'VariableNames', col_names, 'RowNames', row_names);
-
+        
                 % TODO- move to DataAttributes check
                 % idx_nan = cellfun(@(x) any(isnan(x)), DataAttributes{'Units', :});
                 DataAttributes{'Units',:} = cellfun(@replace_nan_with_string, DataAttributes{'Units',:}, 'UniformOutput',false);
-
+        
                 Metadata = rmfield(Metadata, 'DataAttributes');
             else
                 DataAttributes = nan;
             end
-
+        
             function x = replace_nan_with_string(x)
                 if isnumeric(x) && isnan(x)
                     x = '';
                 end
             end
-
+        
         end
-
+        
         function [Data, IsMissing] = read_data(fpath)
             % Read Parquet data into obj.Data table
             Data = parquetread(fpath);
             Data = TimeSeriesBuilder.set_column_order(Data);
             [Data, IsMissing] = TimeSeriesBuilder.split_data_ismissing(Data);
         end
-
+        
         function Data = set_column_order(Data)
             col_names = Data.Properties.VariableNames;
             if ~ismember(col_names, 'time')
                 error('time column is missing')
             end
-
+        
             idx_time = find(strcmp(col_names, 'time'));
             if idx_time ~= 0
                 Data = movevars(Data, 'time', 'Before', col_names{1});
             end
-
+        
         end
-
+        
         function [Data, IsMissing] = split_data_ismissing(Data)
             % Detect if obj.Data has .is_missing_ columns
             column_names = Data.Properties.VariableNames;
             idx_is_missing = find(contains(column_names, 'is_missing_'));
-
+        
             % TODO - Detect if any columns contain null values, append to
             % .is_missing_ if it exists, if not creat new IsMissing column
             if ~isempty(idx_is_missing)
@@ -133,57 +135,53 @@ classdef TimeSeriesBuilder < handle
                 column_names_missing = IsMissing.Properties.VariableNames;
                 column_names_missing = strrep(column_names_missing, 'is_missing_', '');
                 IsMissing.Properties.VariableNames = column_names_missing;
-
+        
                 % Remove .is_missing_ columns from Data
                 Data(:, idx_is_missing) = [];
             else
                 IsMissing = nan;
             end
         end
-
+        
+        % Methods used to generate missing TimeSeries Properties
         function IsMissing = populate_IsMissing(Data)
-
+        
             columnNames = Data.Properties.VariableNames;
             dimension_data = size(Data);
             IsMissing = false(dimension_data(1),dimension_data(2)-1);
             IsMissing = array2table(IsMissing,"VariableNames",columnNames(2:end));
-
+        
         end
-
+        
         function IsAnomalous = populate_IsAnomalous(Data)
-
+        
             columnNames = Data.Properties.VariableNames;
             dimension_data = size(Data);
             IsAnomalous = false(dimension_data(1),dimension_data(2)-1);
             IsAnomalous = array2table(IsAnomalous,"VariableNames",columnNames(2:end));
-
-        end
-
-    end
-
-
-    %%
-    methods (Access = protected, Static = true)
         
+        end
+        
+        % Validity checks for TimeSeries Properties
         function is_valid = check_Data(Data)
-
+        
             % check data is in a table
             if ~istable(Data)
                 error('Data must be in a Table');
             end
-
+        
             % check for 'time'
             column_names = Data.Properties.VariableNames;
-
+        
             if ~any(strcmp(column_names,'time'))
                  error('Timeseries data must contain Time');
             end
-
+        
             % check data is numeric
             for x = 1:length(column_names)
                 numeric_tf(x) = isnumeric(Data{:, column_names{x}});
             end
-
+        
             non_numeric_columns = find(numeric_tf == 0);
             
             if ~isempty(non_numeric_columns)
@@ -191,24 +189,24 @@ classdef TimeSeriesBuilder < handle
                 non_numeric_str = strjoin(arrayfun(@num2str, non_numeric_columns, 'UniformOutput', false), ', ');
                 error(['Columns ', non_numeric_str, ' in data must be numeric']);
             end
-
+        
             is_valid = true;
-
+        
         end
-
+        
         function is_valid = check_Metadata(Metadata)
            
             % check time scalar
             if ~isnumeric(Metadata.Timescaler)
                 error('Timescaler must be numeric');
             end
-
+        
             is_valid = true;
-
+        
         end
-
+        
         function is_valid = check_IsAnomalous(isAnomalous)
-
+        
             % check it is a table
             if ~istable(isAnomalous)
                 error('IsAnnomalous must be a Table');
@@ -217,11 +215,11 @@ classdef TimeSeriesBuilder < handle
             if ~all(all(ismember(table2array(isAnomalous), [0 1])))
                 error('IsAnnomalous may only contain zeroes or ones')
             end
-
+        
             is_valid = true;
-
+        
         end
-
+        
         function is_valid = check_IsMissing(IsMissing)
             % check it is a table
             if ~istable(IsMissing)
@@ -231,66 +229,63 @@ classdef TimeSeriesBuilder < handle
             if ~all(all(ismember(table2array(IsMissing), [0 1])))
                 error('IsMissing may only contain zeroes or ones')
             end
-
+        
             is_valid = true;
         end
-
+        
         function is_valid = check_DataAttributes(DataAttributes)
             % check Row and Variables names for required fields. e.g. time 
             req_row_list = {'Units','Manifold','Domain'};
             req_col_list = {'time'};
-
+        
             DataAtr_RowNames = DataAttributes.Properties.RowNames;
             DataAtr_ColNames = DataAttributes.Properties.VariableNames;
-
+        
             for row_ix=1:length(req_row_list)
                 row_tf(row_ix,:) = (strcmp(DataAtr_RowNames,req_row_list(row_ix)));
             end
-
+        
             for col_ix=1:length(req_col_list)
                 col_tf(col_ix,:) = sum(strcmp(DataAtr_ColNames,req_col_list(col_ix)));
             end
-
+        
             if ~(sum((sum(row_tf))) == length(req_row_list))
                 error('Data Attributes requires row variables - Units, Manifold, or Domain');
             end
-
+        
             if ~(sum(col_tf) == length(req_col_list))
                 error('Data Attributes requires column variable - Time');
             end
-
+        
             % Check units, manifold, and domain entries
             unitsList = {'s','cm', ''};
             manifoldList = {'linear', 'circular', 'spherical'};
-
+        
             % Units check
             %TO DO: Use '' instead of NaN
             %check.Units = all(ismember([DataAttributes{'Units',:}], manifoldList));
-
+        
             % Manifold check
             check.Manifold = all(ismember([DataAttributes{'Manifold',:}], manifoldList));
-
+        
             if ~check.Manifold
                 error('Invalid entry in DataAttributes Manifold')
             end
-
+        
             % Domain check
             domainVals = DataAttributes{'Domain',:};
             isValidDomain = @(x) isnumeric(x) && isvector(x) && numel(x)==2 && x(1)<x(2);
             check.Domain = all(cellfun(isValidDomain, domainVals));
-
+        
             if ~check.Domain
                 error('Invalid entry in DataAttributes Domain')
             end
-
+        
             is_valid = true;
         end
-
-        function is_valid = check_standard(obj)
-            is_valid = true;
-        end
+        
     end
-
+%% Public Class Methods
 methods (Access = public)
     function obj = TimeSeriesBuilder()
         obj.Data = nan;
