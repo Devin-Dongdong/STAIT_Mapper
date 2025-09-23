@@ -242,6 +242,43 @@ classdef TimeSeries < matlab.mixin.Copyable & matlab.mixin.indexing.RedefinesDot
            end
        end
 
+       % Create a table with a simple description of data in columns of
+       % the TimeSeries
+       function tbl = describe(obj)
+           col_names = obj.Data.Properties.VariableNames;
+           col_names(strcmp(col_names, 'time')) = [];
+           
+           num_row_names = {'sample_count', ...
+               'percent_missing', 'percent_anomalous', 'mean', ...
+               'standard_deviation', 'minimum', 'quartile_25', ...
+               'quartile_50', 'quartile_75', 'maximum'};
+
+           % Pre-allocate arrays for summary values
+           n_col = length(col_names);
+           n_row = length(num_row_names);
+
+          tbl = array2table(nan(n_row,n_col), 'VariableNames', ...
+               col_names, 'RowNames',num_row_names);
+
+           for idx_col = 1:n_col
+               this_col_name = col_names{idx_col};
+               this_col_data = obj.Data.(this_col_name);
+               
+               tbl{'sample_count', this_col_name} = height(obj.Data);
+               tbl{'percent_missing', this_col_name} = 100*mean(obj.IsMissing.(this_col_name));
+               tbl{'percent_anomalous', this_col_name} = 100*mean(obj.IsAnomalous.(this_col_name));
+
+               tbl{'mean', this_col_name} = nanmean(this_col_data);
+               tbl{'standard_deviation', this_col_name} = nanstd(this_col_data);
+               tbl{'minimum', this_col_name} = min(this_col_data);
+               tbl{'quartile_25', this_col_name} = quantile(this_col_data, 0.25);
+               tbl{'quartile_50', this_col_name} = quantile(this_col_data, 0.50);
+               tbl{'quartile_75', this_col_name} = quantile(this_col_data, 0.75);
+               tbl{'maximum', this_col_name} = max(this_col_data);
+           end
+
+       end
+
         % Write data to split pqt and json files
        function write_stait(obj, fpath)
            ts = copy(obj);

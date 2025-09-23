@@ -82,9 +82,20 @@ classdef TimeSeriesBuilder < handle
                 end
 
                 DataAttributes = cell2table(data, 'VariableNames', col_names, 'RowNames', row_names);
+
+                % TODO- move to DataAttributes check
+                % idx_nan = cellfun(@(x) any(isnan(x)), DataAttributes{'Units', :});
+                DataAttributes{'Units',:} = cellfun(@replace_nan_with_string, DataAttributes{'Units',:}, 'UniformOutput',false);
+
                 Metadata = rmfield(Metadata, 'DataAttributes');
             else
                 DataAttributes = nan;
+            end
+
+            function x = replace_nan_with_string(x)
+                if isnumeric(x) && isnan(x)
+                    x = '';
+                end
             end
 
         end
@@ -312,6 +323,10 @@ methods (Access = public)
 
     function obj = add_DataAttributes(obj, DataAttributes)
         obj.check_DataAttributes(DataAttributes);
+
+        % Replace 'NaN' units with ''
+        idx_nan = cellfun(@(x) any(isnan(x)), DataAttributes{'Units', :});
+
         obj.DataAttributes = DataAttributes;
     end
 
