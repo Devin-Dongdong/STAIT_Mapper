@@ -1,3 +1,26 @@
+%% TimeSeriesCollection.m
+% TimeSeriesCollection combines TimeSeries objects into a cell array
+% (Collection) for a compact representation of related TimeSeries.
+% TimeSeriesCollection has simple add/drop methods for changing the
+% contents of Collection. Additionally the .pipe method can be used, which
+% will call the .pipe method of each TimeSeries contained in Collection.
+% This can be convenient when identical processing is needed on a set of
+% TimeSeries.
+%
+% Example Use:
+%   head = TrackerData.read_stait('path/to/head')
+%   gaze = GazeOriginSeries.read_stait('path/to/gaze')
+%
+%   tsc = TimeSeriesCollection();
+%   tsc = tsc.add(gaze) ...
+%            .add(head);
+%
+%   tsc = tsc.pipe(@process.resample, 200);
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
+% number W911QX21D0004
+% Contributors: Mike Nonte, Robert Smith
+
 classdef TimeSeriesCollection < matlab.mixin.Copyable
     properties
         Collection
