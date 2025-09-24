@@ -19,6 +19,9 @@ clc
 %% Set path to example data
 path_head = 'C:\Users\mnonte\data\STAIT\example_data\Strike\level01\vr_head';
 
+%% Changing data 
+
+
 %% Creating New TimeSeries
 % The TimeSeries class enforces several requirements on data format. This
 % can make it difficult to build a TimeSeries object from scratch using the

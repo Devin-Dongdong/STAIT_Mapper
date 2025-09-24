@@ -42,13 +42,13 @@ classdef TimeSeriesBuilder < handle
     methods (Access = public, Static)
         function new_builder = copy(ts)
             new_builder = TimeSeriesBuilder();
-            new_builder.Data = ts.Data;
-            new_builder.Metadata = ts.Metadata;
-            new_builder.IsAnomalous = ts.IsAnomalous;
-            new_builder.IsMissing = ts.IsMissing;
-            new_builder.DataAttributes = ts.DataAttributes;
-            new_builder.History = ts.History;
-            new_builder.ConstructorHandle = ts.ConstructorHandle;
+            new_builder = new_builder.add_Data(ts.Data);
+            new_builder = new_builder.add_Metadata(ts.Metadata);
+            new_builder = new_builder.add_IsAnomalous(ts.IsAnomalous);
+            new_builder = new_builder.add_IsMissing(ts.IsMissing);
+            new_builder = new_builder.add_DataAttributes(ts.DataAttributes);
+            new_builder = new_builder.add_History(ts.History);
+            new_builder = new_builder.add_Constructor(ts.ConstructorHandle);
         end
         
         function new_builder = read_stait(fpath)
