@@ -246,7 +246,7 @@ classdef TimeSeriesBuilder < handle
             end
         
             % Check that entries in Manifold are supported
-            supported_manifolds = {'linear', 'circular'};
+            supported_manifolds = {'linear', 'circular', 'spherical'};
             is_valid_manifold = all(ismember([DataAttributes{'Manifold',:}], supported_manifolds));
             if ~is_valid_manifold
                 error('Invalid entry in DataAttributes Manifold')
