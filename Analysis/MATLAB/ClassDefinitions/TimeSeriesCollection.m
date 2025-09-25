@@ -1,8 +1,33 @@
+%% TimeSeriesCollection.m
+% TimeSeriesCollection combines TimeSeries objects into a cell array
+% (Collection) for a compact representation of related TimeSeries.
+% TimeSeriesCollection has simple add/drop methods for changing the
+% contents of Collection. Additionally the .pipe method can be used, which
+% will call the .pipe method of each TimeSeries contained in Collection.
+% This can be convenient when identical processing is needed on a set of
+% TimeSeries.
+%
+% Example Use:
+%   head = TrackerData.read_stait('path/to/head')
+%   gaze = GazeOriginSeries.read_stait('path/to/gaze')
+%
+%   tsc = TimeSeriesCollection();
+%   tsc = tsc.add(gaze) ...
+%            .add(head);
+%
+%   tsc = tsc.pipe(@process.resample, 200);
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
+% number W911QX21D0004
+% Contributors: Mike Nonte, Robert Smith
+
 classdef TimeSeriesCollection < matlab.mixin.Copyable
-    properties
+    %% Public Properties
+    properties (GetAccess = public, SetAccess = protected)
         Collection
     end
 
+    %% Private Class Methods
     methods (Access = private)
         function tsc = class_method(obj, class_method_name, varargin)
             tsc = copy(obj);
@@ -13,6 +38,7 @@ classdef TimeSeriesCollection < matlab.mixin.Copyable
         end
     end
 
+    %% Public Class Methods
     methods (Access = public)
 
         function obj = TimeSeriesCollection()
@@ -38,15 +64,6 @@ classdef TimeSeriesCollection < matlab.mixin.Copyable
             tsc = tsc.class_method('pipe', fn_handle, varargin{:});
         end
 
-        function tsc = resample(obj, sample_rate)
-            tsc = copy(obj);
-            tsc = tsc.class_method('resample', sample_rate);
-        end
-
-        function tsc = derivative(obj)
-            tsc = copy(obj);
-            tsc = tsc.class_method('derivative');
-        end
     end
 
 end

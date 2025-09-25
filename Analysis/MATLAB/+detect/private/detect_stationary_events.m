@@ -3,7 +3,7 @@
 % number W911QX21D0004
 % Contributors: Thomas Dang, Mike Nonte
 
-function [startTimes, stopTimes] = detectStationaryEvents(velMag, time, minEventDuration, maxEventDuration,velThresh)
+function [start_times, stop_times, idx_start, idx_stop] = detect_stationary_events(velMag, time, minEventDuration, maxEventDuration,velThresh)
 
 %% detectStationaryEvents
 % Inputs:
@@ -28,10 +28,10 @@ idxBelowThresh = velMag <= velThresh;
 idxOnset  = find([0; diff(idxBelowThresh)] == 1);
 idxOffset = find([0; diff(idxBelowThresh)] == -1);
 
-eventOnsetIdx = [];
-eventOffsetIdx = [];
-startTimes = [];
-stopTimes = [];
+idx_start = [];
+idx_stop = [];
+start_times = [];
+stop_times = [];
 
 if ~isempty(idxOnset) && ~isempty(idxOffset)
     % Ensure pairs of onsets and offsets match properly
@@ -49,19 +49,19 @@ if ~isempty(idxOnset) && ~isempty(idxOffset)
     
     %% For each event, refine onset and offset
     nEvents = length(idxOnset);
-    eventOnsetIdx = nan(1, nEvents);
-    eventOffsetIdx = nan(1, nEvents);
+    idx_start = nan(1, nEvents);
+    idx_stop = nan(1, nEvents);
     eventDur = nan(1, nEvents);
     invalidIdx = false(1, nEvents);
     
     for i = 1:nEvents
         % Refine the event onset and offset points
-        eventOnsetIdx(i) = getFixationOnset(velMag, idxOnset(i), velThresh);
-        eventOffsetIdx(i) = getFixationOffset(velMag, idxOffset(i), velThresh);
+        idx_start(i) = getFixationOnset(velMag, idxOnset(i), velThresh);
+        idx_stop(i) = getFixationOffset(velMag, idxOffset(i), velThresh);
         
         % Check durations and validity
-        if ~(isnan(eventOnsetIdx(i)) || isnan(eventOffsetIdx(i)))
-            eventDur(i) = time(eventOffsetIdx(i)) - time(eventOnsetIdx(i));
+        if ~(isnan(idx_start(i)) || isnan(idx_stop(i)))
+            eventDur(i) = time(idx_stop(i)) - time(idx_start(i));
             if (eventDur(i) < minEventDuration) || (eventDur(i) > maxEventDuration)
                 invalidIdx(i) = true;
             end
@@ -71,13 +71,13 @@ if ~isempty(idxOnset) && ~isempty(idxOffset)
     end
     
     % Remove invalid events
-    eventOnsetIdx(invalidIdx) = [];
-    eventOffsetIdx(invalidIdx) = [];
+    idx_start(invalidIdx) = [];
+    idx_stop(invalidIdx) = [];
     eventDur(invalidIdx) = [];
     
     % Compute start/stop times
-    startTimes = time(eventOnsetIdx);
-    stopTimes = time(eventOffsetIdx);
+    start_times = time(idx_start);
+    stop_times = time(idx_stop);
     
 end
 end

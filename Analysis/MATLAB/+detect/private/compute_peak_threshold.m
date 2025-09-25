@@ -4,7 +4,7 @@
 % Contributors: Mike Nonte
 
 %%
-function peakVelocityThreshold = computeVelocityThreshold(gazeVelocity, initialThreshold, minIterativeDiff)
+function peak_threshold = compute_peak_threshold(x, initialThreshold, minIterativeDiff)
 %{
 Uses methods described in 
 (NH) Nyström, M., & Holmqvist, K. (2010). An adaptive algorithm for fixation, saccade, and glissade detection in eyetracking data. Behavior research methods, 42(1), 188-204.
@@ -35,7 +35,7 @@ OUTPUTS
         prevThresh=thisThresh;
         
         %update threshold using methods described by NH
-        notPkPts = gazeVelocity(gazeVelocity < thisThresh);
+        notPkPts = x(x < thisThresh);
 %         avg = mean(notPkPts,'omitnan');
 %         sigma = std(notPkPts,'omitnan');
         avg = nanmedian(notPkPts);
@@ -45,6 +45,6 @@ OUTPUTS
                 
     end
     
-    peakVelocityThreshold = thisThresh;
+    peak_threshold = thisThresh;
     
 end

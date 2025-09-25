@@ -10,8 +10,8 @@
 % number W911QX21D0004
 % Contributors: Mike Nonte
 
-function [startIndex, stopIndex] = logic_to_start_stop(idx)
-    is_missing = [0; idx; 0];
-    startIndex = find(diff(is_missing) == 1); % First Missing value in each chunk
-    stopIndex = find(diff(is_missing) == -1)-1; % Last Missing value in each chunk
+function [start_idx, stop_idx] = logic_to_start_stop(idx)
+    idx_padded = [0; idx; 0];
+    start_idx = find(diff(idx_padded) == 1); % First Missing value in each chunk
+    stop_idx = find(diff(idx_padded) == -1)-1; % Last Missing value in each chunk
 end

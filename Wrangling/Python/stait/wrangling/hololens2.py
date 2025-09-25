@@ -80,12 +80,17 @@ def wrangle_pose(file_path, metadata, time_scaler):
              'left_x', 'left_y', 'left_z',
              'up_x', 'up_y', 'up_z']]
 
+    # Convert location units from m to cm
+    df['location_x'] *= 100
+    df['location_y'] *= 100
+    df['location_z'] *= 100
+
     # Create DataAttributes dict
     DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}}
     for key in ['location_x', 'location_y', 'location_z']:
-        DataAttributes[key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+        DataAttributes[key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
     for key in ['forward_x', 'forward_y', 'forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z']:
-        DataAttributes[key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': list((-1, 1))}
+        DataAttributes[key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -115,12 +120,17 @@ def wrangle_eyes(file_path, metadata, time_scaler):
     df = df[['time', 'location_x', 'location_y', 'location_z',
              'direction_x', 'direction_y', 'direction_z']]
 
+    # Convert location units from m to cm
+    df['location_x'] *= 100
+    df['location_y'] *= 100
+    df['location_z'] *= 100
+
     # Create DataAttributes dict
     DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}}
     for key in ['location_x', 'location_y', 'location_z']:
-        DataAttributes[key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+        DataAttributes[key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
     for key in ['direction_x', 'direction_y', 'direction_z']:
-        DataAttributes[key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': list((-1, 1))}
+        DataAttributes[key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -185,6 +195,11 @@ def wrangle_hand(file_path, metadata, time_scaler):
 
     df = df[names_order]
 
+    # Convert location units from m to cm
+    for joint in names_joint:
+        for key in ['location_x', 'location_y', 'location_z']:
+            df[joint + '_' + key] *= 100
+
     # Create DataAttributes
     DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))},
                       'active': {'Units': 'boolean', 'Manifold': 'binary', 'Domain': list((0, 1))}}
@@ -193,9 +208,9 @@ def wrangle_hand(file_path, metadata, time_scaler):
         for key in ['Valid', 'Tracked']:
             DataAttributes[joint + '_' + key] = {'Units': 'boolean', 'Manifold': 'binary', 'Domain': list((0, 1))}
         for key in ['location_x', 'location_y', 'location_z']:
-            DataAttributes[joint + '_' + key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+            DataAttributes[joint + '_' + key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
         for key in ['forward_x', 'forward_y', 'forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z']:
-            DataAttributes[joint + '_' + key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': list((-1, 1))}
+            DataAttributes[joint + '_' + key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
 
     # Add metadata as attrs
     df.attrs = metadata

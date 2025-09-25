@@ -27,7 +27,7 @@ function tsc = slice_TimeSeries(ts, start_times, stop_times)
         % idx_time = (ts.Data.time >= start_times(idx_slice)) & (ts.Data.time <= stop_times(idx_slice));
         
         slice = ts.slice_time(start_times(idx_slice), stop_times(idx_slice));
-        tsc.add(slice);
+        tsc = tsc.add(slice);
 
         % slice = TimeSeriesBuilder;
         % slice.add_Data(Data(idx_time,:));
