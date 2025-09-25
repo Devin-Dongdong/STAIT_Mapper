@@ -1,7 +1,40 @@
-function fixation_events = gaze_fixation(gaze)
+function fixation_events = gaze_fixation(gaze, min_duration, max_duration, ...
+    min_velocity, max_velocity, threshold, median_filt_order, sg_filt_length)
 %% gaze_fixation
 % Applies an adaptive velocity threshold method to GazeOriginSeries to
-% detect the onset and offset Times 
+% detect the onset and offset times of fixations
+% Inputs:
+%   gaze: GazeOriginSeries containing gaze direction unit vector
+%   min_duration: Minimum duration (in ms) allowed for a fixation - detected
+%       fixations below this threshold will be removed (default: 200ms)
+%   max_duration: Maximum duration (in ms) allowed for a fixation - detected
+%       fixations above this threshold will be removed (default: 1000ms)
+%   min_velocity: Minimum velocity threshold - after fixation detection is
+%       performed, fixations with a max velocity below this threshold will
+%       be removed (default: 50deg/s)
+%   max_velocity: maximum velocity threshold - after saccade detection is
+%       performed, fixations with a max velocity above this threshold will
+%       be removed (default: 300deg/s)
+%   threshold: Optional initial threshold to use in adaptive threshold 
+%       fixation detection. (default: 50deg/s)
+%   median_filt_order: Specifies order for an optiomal median filter. This 
+%       is applied to the gaze direction data prior to computation of the 
+%       gaze velocity. If no value is provided or if [] is provided, the 
+%       median filter will not be applied.
+%   sg_filt_length: Specifies length (in samples) of an optional
+%       second-order Savitsky-Golay filter. This is applied to the gaze
+%       velocity data to smooth peaks. If no value is provided or if [] is
+%       provided, the Savitsky-Golay filter will not be applied.
+%
+%   Example 1:
+%       fixation_events = detect.gaze_fixation(gaze);
+%
+%   Example 2:
+%       fixation_events = detect.gaze_fixation(gaze, [], [], [], 501, 101);
+%
+% Developed by DCS Corp for DEVCOM Army Research Laboratory under contract
+% number W911QX21D0004
+% Contributors: Mike Nonte, Thomas Dang
 %% Check Inputs
 if ~isa(gaze, 'GazeOriginSeries')
     error('gaze input must be a GazeOriginSeries')
