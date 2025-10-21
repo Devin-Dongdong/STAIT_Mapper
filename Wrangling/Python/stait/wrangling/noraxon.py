@@ -151,10 +151,10 @@ def split_noraxon_ultium_full(df_raw):
 
     # Create a DataAttributes Dict for segment data
     attributes_segment = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                          'orientation_x': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_y': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_z': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_w': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_x': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_y': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_z': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_w': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
                           'acceleration_x': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'acceleration_y': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'acceleration_z': {'Units': 'mG', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
@@ -191,8 +191,8 @@ def split_noraxon_ultium_full(df_raw):
     df_foot_contact.insert(0, 'time', time)
 
     attributes_foot_contact = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                          'left_contact': {'Units': np.nan, 'Manifold': 'boolean', 'Domain': [0, 1]},
-                          'right_contact': {'Units': np.nan, 'Manifold': 'boolean', 'Domain': [0, 1]},
+                          'left_contact': {'Units': '', 'Manifold': 'boolean', 'Domain': [0, 1]},
+                          'right_contact': {'Units': '', 'Manifold': 'boolean', 'Domain': [0, 1]},
                           }
     df_foot_contact.attrs['DataAttributes'] = attributes_foot_contact
 
@@ -236,10 +236,10 @@ def split_noraxon_ultium_full(df_raw):
     df_body_orientation.insert(0, 'time', time)
 
     attributes_orientation = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                          'orientation_x': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_y': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_z': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]},
-                          'orientation_w': {'Units': np.nan, 'Manifold': 'spherical', 'Domain': [-1, 1]}}
+                          'orientation_x': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_y': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_z': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]},
+                          'orientation_w': {'Units': '', 'Manifold': 'spherical', 'Domain': [-1, 1]}}
 
     df_body_orientation.attrs['DataAttributes'] = attributes_orientation
 

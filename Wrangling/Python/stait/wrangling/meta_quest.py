@@ -106,19 +106,19 @@ def raw_to_level00_head(raw=None, metadata=None):
     level00['up_y'] = up[:, 1]
     level00['up_z'] = up[:, 2]
 
-    attributes_tracker = {'time': {'Units': 's', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+    attributes_tracker = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_x': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_y': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_z': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                          'forward_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'forward_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'forward_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]}
+                          'forward_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'forward_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'forward_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]}
                           }
 
     level00.attrs = metadata
@@ -148,13 +148,13 @@ def raw_to_level00_gaze(raw=None, metadata=None):
     level00['direction_y'] = -(raw['trace_impact_y'] - raw['trace_start_y']) / raw['trace_distance']
     level00['direction_z'] = (raw['trace_impact_z'] - raw['trace_start_z']) / raw['trace_distance']
 
-    attributes_gaze = {'time': {'Units': 's', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+    attributes_gaze = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                        'location_x': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                        'location_y': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                        'location_z': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                       'direction_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                       'direction_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                       'direction_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
+                       'direction_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                       'direction_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                       'direction_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
                        }
 
     level00.attrs = metadata
@@ -233,26 +233,26 @@ def raw_to_level00_one_controller(raw_controller, df_pawn, metadata):
     level00_controller['forward_x'] = controller_forward[:, 0]
     level00_controller['forward_y'] = -controller_forward[:, 1]
     level00_controller['forward_z'] = controller_forward[:, 2]
-    level00_controller['left_x'] = controller_right[:, 0]
-    level00_controller['left_y'] = -controller_right[:, 1]
-    level00_controller['left_z'] = controller_right[:, 2]
+    level00_controller['left_x'] = -controller_right[:, 0]
+    level00_controller['left_y'] =  controller_right[:, 1]
+    level00_controller['left_z'] = -controller_right[:, 2]
     level00_controller['up_x'] = controller_up[:, 0]
     level00_controller['up_y'] = -controller_up[:, 1]
     level00_controller['up_z'] = controller_up[:, 2]
 
-    attributes_tracker = {'time': {'Units': 's', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+    attributes_tracker = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_x': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_y': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
                           'location_z': {'Units': 'cm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
-                          'forward_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'forward_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'forward_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'left_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_x': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_y': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]},
-                          'up_z': {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]}
+                          'forward_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'forward_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'forward_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'left_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_x': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_y': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]},
+                          'up_z': {'Units': '', 'Manifold': 'linear', 'Domain': [-1, 1]}
                           }
 
     level00_controller.attrs = metadata
