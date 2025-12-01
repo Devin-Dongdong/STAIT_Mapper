@@ -1,16 +1,20 @@
 # %%
+# Add ClassDefinitions to path for imports
+import sys
+sys.path.insert(0, r'C:\Software\stait-core\Wrangling\Python\stait\wrangling')
+
 import os
-import stait.wrangling.general as swg
+import general as swg
 
 # %%
-dir_level00 = 'C:/Users/mnonte/data/STRIKE/Study/level00/'
-dir_level01 = 'C:/Users/mnonte/data/STRIKE/Study/level01/'
+dir_level00 = 'C:/Data/level00'
+dir_level01 = 'C:/Data/level01'
 
 resample_rate = 1e3
 time_scaler = 1e3
 
 # list_sub = next(os.walk(dir_level00))[1]
-list_sub = ['S11', 'S13', 'S14', 'S15']
+list_sub = ['S09', 'S10']
 
 # %% Loop through subjects, process
 for sub in list_sub:
