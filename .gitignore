@@ -1,0 +1,3 @@
+# Directories to ignore
+Analysis/Python/__pycache__/
+Analysis/Python/ClassDefinitions/__pycache__/
