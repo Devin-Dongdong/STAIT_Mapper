@@ -48,7 +48,7 @@ classdef TimeSeriesBuilder < handle
             new_builder = new_builder.add_IsMissing(ts.IsMissing);
             new_builder = new_builder.add_DataAttributes(ts.DataAttributes);
             new_builder = new_builder.add_History(ts.History);
-            new_builder = new_builder.add_Constructor(ts.ConstructorHandle);
+            new_builder = new_builder.add_ConstructorHandle(ts.ConstructorHandle);
         end
         
         function new_builder = read_stait(fpath)

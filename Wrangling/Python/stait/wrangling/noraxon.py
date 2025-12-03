@@ -170,20 +170,20 @@ def split_noraxon_ultium_full(df_raw):
     dict_segments = dict()
     for segment in list_segments:
         # Split data for this segment and drop from df_segments
-        dict_segments['imu_local_'+segment] = df_segments.filter(regex=segment).copy()
-        df_segments.drop(columns=dict_segments['imu_local_'+segment].columns, inplace=True)
+        dict_segments['local_'+segment] = df_segments.filter(regex=segment).copy()
+        df_segments.drop(columns=dict_segments['local_'+segment].columns, inplace=True)
 
         # Clean up column names to standard imu column names
-        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace('segments-',''), inplace=True)
-        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace(segment + '-',''), inplace=True)
-        dict_segments['imu_local_'+segment].rename(columns=lambda x: x.replace('-', '_'), inplace=True)
-        dict_segments['imu_local_'+segment].rename(columns=str.lower, inplace=True)
+        dict_segments['local_'+segment].rename(columns=lambda x: x.replace('segments-',''), inplace=True)
+        dict_segments['local_'+segment].rename(columns=lambda x: x.replace(segment + '-',''), inplace=True)
+        dict_segments['local_'+segment].rename(columns=lambda x: x.replace('-', '_'), inplace=True)
+        dict_segments['local_'+segment].rename(columns=str.lower, inplace=True)
 
         # Append time column
-        dict_segments['imu_local_'+segment].insert(0, 'time', time)
+        dict_segments['local_'+segment].insert(0, 'time', time)
 
         # Add DataAttributes to attrs (Metadata)
-        dict_segments['imu_local_'+segment].attrs['DataAttributes'] = attributes_segment
+        dict_segments['local_'+segment].attrs['DataAttributes'] = attributes_segment
 
     # %% Foot Contact
     df_foot_contact = df.filter(regex='contact').copy()
@@ -262,16 +262,16 @@ def split_noraxon_ultium_full(df_raw):
 
     dict_imu_world = dict()
     for imu in list_imu:
-        dict_imu_world['imu_world_'+imu] = df_imu_world.filter(regex=imu).copy()
-        df_imu_world.drop(columns=dict_imu_world['imu_world_'+imu].columns, inplace=True)
+        dict_imu_world['world_'+imu] = df_imu_world.filter(regex=imu).copy()
+        df_imu_world.drop(columns=dict_imu_world['world_'+imu].columns, inplace=True)
 
-        dict_imu_world['imu_world_'+imu].rename(columns=lambda x: x.replace(imu+'_', ''), inplace=True)
-        dict_imu_world['imu_world_'+imu].rename(columns=lambda x: x.replace('accel_sensor','acceleration'), inplace=True)
+        dict_imu_world['world_'+imu].rename(columns=lambda x: x.replace(imu+'_', ''), inplace=True)
+        dict_imu_world['world_'+imu].rename(columns=lambda x: x.replace('accel_sensor','acceleration'), inplace=True)
         # dict_imu_world[imu].rename(columns=lambda x: x.replace(' ', '_'), inplace=True)
 
-        dict_imu_world['imu_world_'+imu].insert(0, 'time', time)
+        dict_imu_world['world_'+imu].insert(0, 'time', time)
 
-        dict_imu_world['imu_world_'+imu].attrs['DataAttributes'] = attributes_imu_world
+        dict_imu_world['world_'+imu].attrs['DataAttributes'] = attributes_imu_world
 
     # Combine and return all dataframes
     dict_noraxon_data = dict_imu_world | dict_segments

@@ -1,25 +1,15 @@
 import os
+import sys
+wrangle_path='C:/Software/STAIT1.0/stait-core/Wrangling/Python'
+
+if wrangle_path not in sys.path:
+    sys.path.insert(0, wrangle_path)
+    
 from stait.wrangling import meta_quest, noraxon, uetack
 import stait.wrangling.general as swg
 
-# %% Pilot
-# dir_raw = 'E:/Strike-Runthrough-4-4/raw/'
-# dir_level00 = 'E:/Strike-Runthrough-4-4/level00/'
-
-# sync_chan_imu = 'Noraxon MyoMotion.Switch 2,On'
-# time_chan_imu = 'Time,s'
-# sync_stream_xdf = 'SerialPort'
-
 # %% Study
-# dir_raw = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/raw/'
-# dir_level00 = 'C:/Users/mnonte/data/STRIKE/Hardware_Testing/stress_test/level00_test/'
-#
-# sync_chan_imu = 'Ultium Motion.Switch 1,On'
-# time_chan_imu = 'Time,s'
-# sync_stream_xdf = 'arduino'
-
-# %% Study
-dir_root = 'C:/Users/mnonte/data/STRIKE/Study'
+dir_root = 'C:/Users/russell.c.cohen/OneDrive - US Army/Desktop/Russell/Experiments/DIESL/EyeTracking Toolbox/GITSTAIT/Data/STAIT_Strike_Example_Data'
 dir_raw = os.path.join(dir_root, 'raw')
 dir_level00 = os.path.join(dir_root, 'level00')
 sync_chan_imu = 'Ultium Motion.Switch 1 (On)'
@@ -37,7 +27,7 @@ metadata_quest['Origin Location'] = '39' + chr(176) + '27\'35\"N 76' + chr(176) 
 metadata_quest['Origin Heading'] = '17' + chr(176) + 'N'
 metadata_quest['Project'] = 'Rooftop STRIKE'
 metadata_quest['Description'] = 'Rooftop STRIKE stress test'
-metadata_quest['Timescalerr'] = time_scaler
+metadata_quest['Timescaler'] = time_scaler
 
 metadata_noraxon = noraxon.metadata_noraxon()
 metadata_noraxon['Device Software Version'] = ''
