@@ -32,25 +32,25 @@ classdef Actor < matlab.mixin.Copyable
 
     %% Public Methods
     methods (Access = public)
-        function obj = Actor(Attributes, State, Posessions, Owner, Data)
+        function obj = Actor(Attributes, State, Possessions, Owner, Data)
             obj.Attributes = Attributes;
             obj.State = State;
             obj.Data = Data;
         end
 
-        function obj = add_posession(obj, new_posession)
-            % Add new_posession to obj.Posessions
-            name_new_posession = inputname(2);
-            obj.Possessions.(name_new_posession) = new_posession;
+        function obj = add_possession(obj, new_possession)
+            % Add new_possession to obj.Possessions
+            name_new_possession = inputname(2);
+            obj.Possessions.(name_new_possession) = new_possession;
 
-            % Add this actor as owner of new_posession
+            % Add this actor as owner of new_possession
             name_this_actor = inputname(1); %FIXME - cannot gurantee this this will be called from main -
             % Add a name property to actor to resolve ambiguity
-            new_posession.add_owner(obj, name_this_actor);
+            new_possession.add_owner(obj, name_this_actor);
 
         end
 
-        function obj = drop_posession(obj, posession_name)
+        function obj = drop_possession(obj, possession_name)
         end
 
         function obj = add_owner(obj, owner, name_owner)

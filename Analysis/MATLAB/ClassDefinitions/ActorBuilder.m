@@ -61,7 +61,7 @@ classdef ActorBuilder < handle
         end
 
         function obj = add_Possessions(obj, Possessions)
-            assert(isstruct(Posessions), 'Posessions must be a structure')
+            assert(isstruct(Possessions), 'Possessions must be a structure')
             obj.Possessions = Possessions;
         end
 
