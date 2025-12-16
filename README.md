@@ -33,5 +33,7 @@ Huge shoutout to Michael Nonte and Thomas Dang for developing the bulk of this c
 ## License
 Planning on open-sourcing this repository!
 
+License: Non-Commercial Software (DFARS 227.7203 & Clause 252.227‑7014)
+
 ## Project status
 Under development. STAIT 1.0 released 10/01/25
