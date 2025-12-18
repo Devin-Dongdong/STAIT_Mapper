@@ -11,6 +11,12 @@ Contributors: Mike Nonte
 
 # %%
 import os
+import sys
+wrangle_path= r'C:\Software\STAIT1.0\stait-core\Wrangling\Python'
+
+if wrangle_path not in sys.path:
+    sys.path.insert(0, wrangle_path)
+    
 from stait.wrangling import hololens2 as hl
 from stait.wrangling.general import dict_to_stait
 
@@ -29,7 +35,7 @@ for run in list_run:
     dir_run = os.path.join(dir_level00, run)
     
     # Convert data to level01
-    df_level01 = hl.level00_to_level01_dyad(dir_run, resample_rate, time_scaler)
+    df_level01 = hl.level00_to_level01_dyad(dir_run, resample_rate, time_scaler, exclude=['hands_left','hands_right'])
     
     # Write wrangled data to .pqt and .json files
     for sub in df_level01.keys():

@@ -11,18 +11,25 @@ Contributors: Mike Nonte
 
 # %%
 import os
+import sys
+wrangle_path= r'C:\Software\STAIT1.0\stait-core\Wrangling\Python'
+
+if wrangle_path not in sys.path:
+    sys.path.insert(0, wrangle_path)
+    
 from stait.wrangling import hololens2 as hl
 from stait.wrangling.general import dict_to_stait
 
 # %% Set Paths to raw and level01 data
-dir_raw = '/raw/'
-dir_00 = '/level00/'
+dir_raw = r'C:\Software\STAIT1.0\stait-exampledata\stait-exampledata-main\stait-exampledata-main\HL2-DyadExampleData\Raw'
+dir_00 = r'C:\Software\STAIT1.0\stait-exampledata\stait-exampledata-main\stait-exampledata-main\HL2-DyadExampleData\level00'
+
 
 # %% metadata and time_scaler settings
 # Create metadata dict
 metadata = hl.metadata_hololens()
-metadata['Project'] = 'R2C2 Dyads'
-metadata['Description'] = 'Test dyadic HL2 runs at R2C2'
+metadata['Project'] = 'R2C2 Feb HL2 Recordings'
+metadata['Description'] = 'Dyadic HL2 Recordings at R2C2'
 
 time_scaler = 1e3
 

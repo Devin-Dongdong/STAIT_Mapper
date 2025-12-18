@@ -39,8 +39,8 @@ def wrangle_video_timing(file_path, metadata, time_scaler):
     df = df[['time', 'frame_number']]
 
     # Create data_attributes dict
-    data_attributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))},
-                      'frame_number': {'Units': 'frame', 'Manifold': 'linear', 'Domain': list((0, np.inf))}}
+    data_attributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                      'frame_number': {'Units': 'frame', 'Manifold': 'linear', 'Domain': [0, np.inf]}}
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -80,17 +80,12 @@ def wrangle_pose(file_path, metadata, time_scaler):
              'left_x', 'left_y', 'left_z',
              'up_x', 'up_y', 'up_z']]
 
-    # Convert location units from m to cm
-    df['location_x'] *= 100
-    df['location_y'] *= 100
-    df['location_z'] *= 100
-
     # Create DataAttributes dict
-    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}}
+    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}}
     for key in ['location_x', 'location_y', 'location_z']:
-        DataAttributes[key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+        DataAttributes[key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}
     for key in ['forward_x', 'forward_y', 'forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z']:
-        DataAttributes[key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
+        DataAttributes[key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]}
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -120,17 +115,12 @@ def wrangle_eyes(file_path, metadata, time_scaler):
     df = df[['time', 'location_x', 'location_y', 'location_z',
              'direction_x', 'direction_y', 'direction_z']]
 
-    # Convert location units from m to cm
-    df['location_x'] *= 100
-    df['location_y'] *= 100
-    df['location_z'] *= 100
-
     # Create DataAttributes dict
-    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}}
+    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}}
     for key in ['location_x', 'location_y', 'location_z']:
-        DataAttributes[key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+        DataAttributes[key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}
     for key in ['direction_x', 'direction_y', 'direction_z']:
-        DataAttributes[key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
+        DataAttributes[key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1] }
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -195,22 +185,17 @@ def wrangle_hand(file_path, metadata, time_scaler):
 
     df = df[names_order]
 
-    # Convert location units from m to cm
-    for joint in names_joint:
-        for key in ['location_x', 'location_y', 'location_z']:
-            df[joint + '_' + key] *= 100
-
     # Create DataAttributes
-    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))},
-                      'active': {'Units': 'boolean', 'Manifold': 'binary', 'Domain': list((0, 1))}}
+    DataAttributes = {'time': {'Units': 'ms', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]},
+                      'active': {'Units': 'boolean', 'Manifold': 'binary', 'Domain': [0, 1]}}
 
     for joint in names_joint:
         for key in ['Valid', 'Tracked']:
-            DataAttributes[joint + '_' + key] = {'Units': 'boolean', 'Manifold': 'binary', 'Domain': list((0, 1))}
+            DataAttributes[joint + '_' + key] = {'Units': 'boolean', 'Manifold': 'binary', 'Domain': [0, 1]}
         for key in ['location_x', 'location_y', 'location_z']:
-            DataAttributes[joint + '_' + key] = {'Units': 'cm', 'Manifold': 'linear', 'Domain': list((-np.inf, np.inf))}
+            DataAttributes[joint + '_' + key] = {'Units': 'm', 'Manifold': 'linear', 'Domain': [-np.inf, np.inf]}
         for key in ['forward_x', 'forward_y', 'forward_z', 'left_x', 'left_y', 'left_z', 'up_x', 'up_y', 'up_z']:
-            DataAttributes[joint + '_' + key] = {'Units': '', 'Manifold': 'linear', 'Domain': list((-1, 1))}
+            DataAttributes[joint + '_' + key] = {'Units': np.nan, 'Manifold': 'linear', 'Domain': [-1, 1]}
 
     # Add metadata as attrs
     df.attrs = metadata
@@ -233,32 +218,32 @@ def wrangle_export(dir_export, metadata, time_scaler):
     df = dict()
 
     # Load Head Data
-    fpath_head = os.path.join(dir_export, 'Head/Head.txt')
+    fpath_head = os.path.join(dir_export, 'Head.txt')
     if os.path.exists(fpath_head):
         df['head'] = wrangle_pose(fpath_head, metadata, time_scaler)
 
     # Load Gaze Data
-    fpath_gaze = os.path.join(dir_export, 'Eyes/Eyes.txt')
+    fpath_gaze = os.path.join(dir_export, 'Eyes.txt')
     if os.path.exists(fpath_gaze):
         df['gaze'] = wrangle_eyes(fpath_gaze, metadata, time_scaler)
 
     # Load Left Hand Data
-    fpath_hands_left = os.path.join(dir_export, 'Hands/Left.txt')
+    fpath_hands_left = os.path.join(dir_export, 'LeftHand.txt')
     if os.path.exists(fpath_hands_left):
         df['hands_left'] = wrangle_hand(fpath_hands_left, metadata, time_scaler)
 
     # Load Right Hand Data
-    fpath_hands_right = os.path.join(dir_export, 'Hands/Left.txt')
+    fpath_hands_right = os.path.join(dir_export, 'RightHand.txt')
     if os.path.exists(fpath_hands_right):
         df['hands_right'] = wrangle_hand(fpath_hands_right, metadata, time_scaler)
 
     # Load Video Timing
-    fpath_video_timing = os.path.join(dir_export, 'Video/Timing.txt')
+    fpath_video_timing = os.path.join(dir_export, 'VideoTiming.txt')
     if os.path.exists(fpath_video_timing):
         df['video_timing'] = wrangle_video_timing(fpath_video_timing, metadata, time_scaler)
 
     # Load Video Pose
-    fpath_video_pose = os.path.join(dir_export, 'Video/Pose.txt')
+    fpath_video_pose = os.path.join(dir_export, 'VideoPose.txt')
     if os.path.exists(fpath_video_pose):
         df['video_pose'] = wrangle_pose(fpath_video_pose, metadata, time_scaler)
 
@@ -274,7 +259,7 @@ def wrangle_dyad(dir_dyad, metadata, time_scaler):
 
     for sub in list_sub:
         # Set path to this subject
-        dir_sub = os.path.join(dir_dyad, sub, 'export')
+        dir_sub = os.path.join(dir_dyad, sub)
 
         # Copy and update metadata
         sub_metadata = metadata.copy()
@@ -301,7 +286,7 @@ def wrangle_dyad(dir_dyad, metadata, time_scaler):
     return df_level00
 
 
-def level00_to_level01_dyad(dir_dyad, resample_rate, time_scaler):
+def level00_to_level01_dyad(dir_dyad, resample_rate, time_scaler, exclude=[], include=[]):
     # Get names of each participant directory
     list_sub = next(os.walk(dir_dyad))[1]
 
@@ -315,16 +300,23 @@ def level00_to_level01_dyad(dir_dyad, resample_rate, time_scaler):
         # Create dict for this subject to store all timeseries df
         df_level00[sub] = dict()
 
+        if len(include) > 0:
+            list_ts = include
+        else:
+        
         # Get timeseries names
-        list_ts = glob.glob(pathname='*.pqt', root_dir=dir_sub)
-        list_ts = [os.path.splitext(ts)[0] for ts in list_ts]
+            pqt_files = glob.glob(pathname='*.pqt', root_dir=dir_sub)
+            list_ts = [os.path.splitext(ts)[0] for ts in pqt_files]
 
         # Load each ts into dict
         for ts in list_ts:
-            # Check if ts is empty before adding to dict
+            # Skip this timeseries if it's in the exclude list
+            if ts in exclude:
+              continue
+        # Check if ts is empty before adding to dict
             ts_new = swg.read_stait(os.path.join(dir_sub, ts))
             if len(ts_new) > 0:
-                df_level00[sub][ts] = ts_new
+                    df_level00[sub][ts] = ts_new
 
     # Create level01 timestamps
     # Find last timestamp - use this as last timestamp in all timeseries
