@@ -1,3 +1,4 @@
 # Directories to ignore
 Analysis/Python/__pycache__/
 Analysis/Python/ClassDefinitions/__pycache__/
+stait-core/Capstone.code-workspace
