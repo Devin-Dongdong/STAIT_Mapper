@@ -2,3 +2,6 @@
 Analysis/Python/__pycache__/
 Analysis/Python/ClassDefinitions/__pycache__/
 stait-core/Capstone.code-workspace
+.venv
+Wrangling/Python/stait/structures/World.py.backup
+.DS_STORE
