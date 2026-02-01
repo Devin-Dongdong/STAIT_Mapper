@@ -152,6 +152,9 @@ class ColliderMeshParser:
 
 
 class IntegratedAnalyzer:
+    '''
+    you can use scipy.spatial.KDTree to find the closest point on a mesh to a given "Projection" coordinate
+    '''
     def __init__(self, psi_parser, rectangles_parser, collider_parser):
         self.psi_data = psi_parser.data
         self.rectangles_data = rectangles_parser.rectangles
@@ -189,7 +192,7 @@ class IntegratedAnalyzer:
                     collider_timestamps, key=lambda x: abs(x - rect_ts)
                 )
                 time_diff_collider = abs(closest_collider_ts - rect_ts)
-                if time_diff_collider < 10000000:  # Within 10 seconds
+                if time_diff_collider < 10000000:  # Within 10 seconds will need to be more prescise 
                     data_entry["collider_meshes"] = self.collider_data[
                         closest_collider_ts
                     ]
