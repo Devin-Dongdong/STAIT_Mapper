@@ -13,11 +13,15 @@ To collaborate effectively on the same branch, follow this **"Pull-Rebase-Push"*
 
 - Clean Up,`git stash`,To pull without committing
 
+- Overview `git status` to see where youre at
+
+
 ### 1. Daily Start: Sync Your Local Environment
 Before writing any code, ensure you are building on the latest version of the shared branch.
 ```bash
-git checkout <branch-name>
-git pull origin <branch-name>
+git checkout AI2C
+
+git pull origin AI2C
 
 
 ### 2. Develop: Small Frequent Commits
@@ -25,11 +29,12 @@ git add <files>
 git commit -m "brief description of change"
 
 ### 3. Integration
-git pull --rebase origin <branch-name>
+git pull --rebase origin AI2C
+
 
 ### 4. Handle Conflicts
 git add <resolved-files>
 git rebase --continue
 
-### 5. 
-git push origin <branch-name>
+### 5 Push. 
+git push origin AI2C
