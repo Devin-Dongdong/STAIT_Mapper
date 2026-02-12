@@ -1,17 +1,16 @@
 import open3d as o3d
 import os
-from export_meshes import Export
+import sys
 
 class World:
     def __init__(self):
         print("World class initialized.")
-        self.export = Export()
 
     def show_menu(self):
         print("\n Menu. ")
         print("\n 1. Ingest Data ")
         print("\n 2. Semantically Label ")
-        print("\n 3. Exporting Meshes ")
+        print("\n 3. Standardize")
         print("\n 4. Push to Actor")
 
         choice = input("\n Selection: ")
@@ -22,7 +21,7 @@ class World:
             case "2":
                 print("\n Label Class")
             case "3":
-                self.export.display()
+                print("\n Standardize")
             case "4":
                 print("\n Exporting...")
 
