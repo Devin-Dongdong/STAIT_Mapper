@@ -55,6 +55,8 @@ class PointCloudProcessor:
         pass
 
 if __name__ == "__main__":
-    processor = PointCloudProcessor(input_dir="../Sample_Data",
+    processor = PointCloudProcessor(input_dir="../Sample_Data/Area_3_PLY",
                                     output_dir="../Sample_Data/Output_Folder")
+    for file in processor.input_dir():
+        processor.load_cloud(file.name)
     
