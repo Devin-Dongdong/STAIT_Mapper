@@ -276,8 +276,9 @@ All processors inherit from BaseProcessor and return UnifiedPointCloud objects w
 ### Input: list of ROS2 bag paths or directories
 
 ### Behavior:
-1) Reads PointCloud2 topics and aggregates point data.
-2) Builds a point cloud with optional RGB colors.
+1) Samples PointCloud2 topics to estimate point density for triggering downsampling.
+2) Reads PointCloud2 topics, downsamples if triggered, and aggregates point data.
+3) Builds a point cloud with optional RGB colors.
 
 ### Metadata:
 1) data_type: ros2bag

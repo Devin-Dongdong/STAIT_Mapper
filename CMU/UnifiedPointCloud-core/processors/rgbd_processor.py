@@ -142,7 +142,10 @@ class RGBDProcessor(BaseProcessor):
 
         print("Loaded camera intrinsics")
         print(
-            f"  fx={intrinsics['fx']}, fy={intrinsics['fy']}, cx={intrinsics['cx']}, cy={intrinsics['cy']}"
+            f"fx={intrinsics['fx']}, "
+            f"fy={intrinsics['fy']}, "
+            f"cx={intrinsics['cx']}, "
+            f"cy={intrinsics['cy']}"
             )
         if 'width' in intrinsics and 'height' in intrinsics:
             print(f"  resolution: {int(intrinsics['width'])}x{int(intrinsics['height'])}")
@@ -264,7 +267,7 @@ class RGBDProcessor(BaseProcessor):
         o3d_depth = o3d.geometry.Image(depth_image.astype(np.uint16))
 
         rgbd_image = o3d.geometry.RGBDImage.create_from_color_and_depth(
-            o3d_rgb, 
+            o3d_rgb,
             o3d_depth,
             depth_scale=1000.0,
             depth_trunc=5.0
