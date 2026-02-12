@@ -55,6 +55,6 @@ class PointCloudProcessor:
         pass
 
 if __name__ == "__main__":
-    processor = PointCloudProcessor(input_dir="Sample_Data/Stanford3dDataset_v1.2_Aligned_Version/Area_3",
-                                    output_dir="CMU/Standardize_Export-core/Sample_Data/Output_Folder")
+    processor = PointCloudProcessor(input_dir="../Sample_Data",
+                                    output_dir="../Sample_Data/Output_Folder")
     
