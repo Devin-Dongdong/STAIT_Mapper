@@ -9,8 +9,10 @@
 
 from typing import List, Any, Tuple, Optional
 from pathlib import Path
+
 import numpy as np
 import open3d as o3d
+
 from processors.base_processor import BaseProcessor
 from core.unified_point_cloud import UnifiedPointCloud
 
@@ -64,7 +66,10 @@ class Ros2bagProcessor(BaseProcessor):
 
         return upc
 
-    def _read_ros2_bag(self, bag_path: Path) -> Tuple[np.ndarray, Optional[np.ndarray], List[str], int]:
+    def _read_ros2_bag(
+            self,
+            bag_path: Path
+            ) -> Tuple[np.ndarray, Optional[np.ndarray], List[str], int]:
         try:
             from rosbag2_py import SequentialReader, StorageOptions, ConverterOptions
             from sensor_msgs_py import point_cloud2 as pc2

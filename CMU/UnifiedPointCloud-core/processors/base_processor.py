@@ -15,7 +15,6 @@ class BaseProcessor(ABC):
     @abstractmethod
     def process(self, file_paths: List[str]) -> UnifiedPointCloud:
         """Process files and return UnifiedPointCloud"""
-        pass
     
     def _add_coordinate_metadata(self, upc: UnifiedPointCloud):
         """Add coordinate system metadata"""

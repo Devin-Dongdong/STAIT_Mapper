@@ -6,7 +6,20 @@ from typing import Dict, Any
 
 
 def load_config(config_path: str = "config.json") -> Dict[str, Any]:
-    with open(config_path, "r") as f:
+    """Load pipeline configuration and validate required list fields.
+
+    Args:
+        config_path: Path to the JSON configuration file.
+
+    Returns:
+        Parsed configuration dictionary.
+
+    Raises:
+        FileNotFoundError: If the config file does not exist.
+        json.JSONDecodeError: If the JSON is invalid.
+        ValueError: If required list fields are missing or not lists.
+    """
+    with open(config_path, "r", encoding="utf-8") as f:
         config = json.load(f)
 
     data_types = config.get("data_type", {}).get("selected")
