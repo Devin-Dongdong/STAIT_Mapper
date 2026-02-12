@@ -1,0 +1,25 @@
+{
+  "data_type": {
+    "_options": ["ros2bag", "mesh", "point_cloud", "rgbd", "lidar"],
+    "selected": ["mesh"]
+  },
+  "coordinate_system": {
+    "_options": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z"
+  },
+  "stait_coordinate_system": {
+    "forward": "+X",
+    "up": "+Z",
+    "left": "+Y"
+  },
+  "preserve_timeseries": {
+    "_options": [true, false],
+    "selected": false
+  },
+  "desired_output": {
+    "_options": ["point_cloud", "labeled_point_cloud", "glTF", "glb"],
+    "selected": ["point_cloud"]
+  }
+}
