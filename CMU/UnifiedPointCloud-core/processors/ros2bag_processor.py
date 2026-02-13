@@ -83,6 +83,7 @@ class Ros2bagProcessor(BaseProcessor):
             )
         self._add_coordinate_metadata(upc)
 
+        upc.normalize(self.config)
         return upc
 
     def _check_downsampling_needed(

@@ -35,4 +35,5 @@ class PointCloudProcessor(BaseProcessor):
         upc.add_metadata('source_files', file_paths)
         self._add_coordinate_metadata(upc)
 
+        upc.normalize(self.config)
         return upc

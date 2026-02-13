@@ -80,6 +80,7 @@ class LidarProcessor(BaseProcessor):
         upc.add_metadata('voxel_size', 0.01)  # Downsampling voxel size used
         self._add_coordinate_metadata(upc)
 
+        upc.normalize(self.config)
         print(f"Processed {len(scans)} LiDAR scans -> {len(unified_pcd.points)} total points")
         return upc
 

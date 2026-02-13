@@ -9,14 +9,9 @@
     "up": "+Y",
     "left": "+Z"
   },
-  "stait_coordinate_system": {
-    "forward": "+X",
-    "up": "+Z",
-    "left": "+Y"
-  },
-  "preserve_timeseries": {
-    "_options": [true, false],
-    "selected": false
+  "units": {
+    "_options": ["mm", "cm", "m", "km", "in", "ft"],
+    "selected": "cm"
   },
   "desired_output": {
     "_options": ["point_cloud", "labeled_point_cloud", "glTF", "glb"],

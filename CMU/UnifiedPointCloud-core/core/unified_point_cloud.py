@@ -1,9 +1,11 @@
 # unified_point_cloud.py
-'''UnifiedPointCloud class definition with metadata and export methods.'''
+'''UnifiedPointCloud class definition with metadata.'''
 
 from typing import Optional, Dict, Any
 
 import open3d as o3d
+
+from utils.normalize import transform_to_stait
 
 class UnifiedPointCloud:
     """Unified point cloud with metadata"""
@@ -16,18 +18,18 @@ class UnifiedPointCloud:
         """Add metadata field"""
         self.metadata[key] = value
 
-    def export_ply(self, output_path: str):
-        """Export to PLY format"""
-        o3d.io.write_point_cloud(output_path, self.pcd)
+    def normalize(self, config: Dict):
+        """Apply STAIT normalization using provided config."""
+        self.pcd = transform_to_stait(
+            self.pcd, config["coordinate_system"],
+            config["units"]["selected"]
+            )
+        self.add_metadata("coordinate_system", "STAIT")
+        return self
 
-    def export_gltf(self, output_path: str):
-        """Export to glTF format"""
-        # TODO: Implement glTF export
-        pass
-
-    def export_glb(self, output_path: str):
-        """Export to GLB format"""
-        # TODO: Implement GLB export
+    def split_by_label(self, label_key: str) -> Dict[Any, 'UnifiedPointCloud']:
+        """Split point cloud into multiple UnifiedPointClouds based on a label"""
+        # TODO: Implement split functionality
         pass
 
     def __repr__(self):

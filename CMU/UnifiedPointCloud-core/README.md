@@ -66,10 +66,9 @@ World/
     "up": "+Y",
     "left": "+Z"
   },
-  "stait_coordinate_system": {
-    "forward": "+X",
-    "up": "+Z",
-    "left": "+Y"
+  "units": {
+    "_options": ["mm", "cm", "m", "km", "in", "ft"],
+    "selected": "cm"
   },
   "desired_output": {
     "_options": ["point_cloud", "labeled_point_cloud", "glTF", "glb"],
@@ -80,7 +79,12 @@ World/
 ### Notes:
 1) data_type.selected must be a list of strings,
 2) desired_output.selected must be a list of strings,
-3) stait_coordinate_system is for reference if coordinate system transformation is needed,
+3) coordinate_system.forward must be a string matching one of the coordinate_system._options.
+4) coordinate_system.up must be a string matching one of the coordinate_system._options.
+5) coordinate_system.left must be a string matching one of the coordinate_system._options.
+6) units.selected must be a string matching one of the units._options.
+7) STAIT standard coordinate system is "forward": "+X", "up": "+Z", "left": "+Y".
+8) STAIT standard unit of measurement is "cm". (subject to change as development continues)
 
 
 # World/ directory inputs
@@ -324,7 +328,14 @@ See requirements.txt for pinned versions. Core dependencies:
 
 ROS2 packages are optional and only needed for ros2bag processing.
 
-# Known limitations
-1) glTF and GLB export methods are placeholders.
+# Known limitations and TODOs
+1) glTF and GLB export functions are placeholders.
 2) preserve_timeseries development planned but not implemented.
 3) RGB-D intrinsics only support text or HoloLens 2 formats.
+4) [X] Split export functionality from UnifiedPointCloud class into a util.
+5) [X] Develop Geometry Normalization module to convert coordinate systems and scale units.
+6) Verify UnifiedPointCloud has an output that is directly compatible with open3d.ml input interface.
+7) Thoroughly explain module expected outputs at each stage in documentation.
+8) "Point Cloud Annotation Pipeline"
+9) Add "User Story" to show how a user would interact with the pipeline and what they would expect to get out of it.
+10) [/X/] Add LabeledPointCloud(UnifiedPointCloud) class with .split_by_label() method.

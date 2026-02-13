@@ -24,10 +24,10 @@ def load_config(config_path: str = "config.json") -> Dict[str, Any]:
 
     data_types = config.get("data_type", {}).get("selected")
     if not isinstance(data_types, list):
-        raise ValueError("config['data_type']['selected'] must be a list")
+        raise ValueError("Selected data type must be a list")
 
     outputs = config.get("desired_output", {}).get("selected")
     if not isinstance(outputs, list):
-        raise ValueError("config['desired_output']['selected'] must be a list")
+        raise ValueError("Selected desired output must be a list")
 
     return config

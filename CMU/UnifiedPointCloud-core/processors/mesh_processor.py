@@ -88,6 +88,7 @@ class MeshProcessor(BaseProcessor):
         upc.add_metadata('mesh_structure', 'subfolder' if has_subfolders else 'flat')
         self._add_coordinate_metadata(upc)
 
+        upc.normalize(self.config)
         return upc
 
     def _detect_subfolder_structure(self, file_paths: List[str]) -> bool:

@@ -202,6 +202,7 @@ class RGBDProcessor(BaseProcessor):
         upc.add_metadata('camera_intrinsics', self.intrinsics)
         self._add_coordinate_metadata(upc)
 
+        upc.normalize(self.config)
         print(f"Processed {len(pair_info)} RGB-D pairs -> {len(unified_pcd.points)} total points")
         return upc
 
