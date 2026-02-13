@@ -24,7 +24,8 @@ def export_ply(upc: UnifiedPointCloud, output_path: Union[str, Path]) -> None:
 
 def export_labeled_ply(lpc: LabeledPointCloud, output_path: Union[str, Path]) -> None:
     """Export LabeledPointCloud with labels and confidence as PLY properties."""
-
+    output_path = Path(output_path)
+    
     # Get data
     points = np.asarray(lpc.pcd.points)
     labels = lpc.labels
@@ -54,7 +55,8 @@ def export_labeled_ply(lpc: LabeledPointCloud, output_path: Union[str, Path]) ->
 
     # Write PLY
     el = PlyElement.describe(vertex, 'vertex')
-    PlyData([el]).write(output_path)
+    PlyData([el]).write(str(output_path))
+    print(f"Exported labeled point cloud to {output_path}")  # ADD confirmation
 
 def export_gltf(lpc: LabeledPointCloud, output_path: Union[str, Path]) -> None:
     """

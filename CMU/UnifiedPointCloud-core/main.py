@@ -1,12 +1,14 @@
 # main.py
 '''Main pipeline to process various 3D data types and unify them into a point cloud.'''
 
-import json
 from pathlib import Path
 from utils.file_finder import find_world_files
+# from utils.exporter import export_ply, export_labeled_ply, export_gltf, export_glb
+from utils.memory_check import validate_memory_requirements
+from utils.config_loader import load_config  # ADD THIS
 from core.dispatcher import ProcessorDispatcher
 from core.world import World
-from utils import exporter
+
 
 def main():
     """Run the UnifiedPointCloud pipeline from config and export outputs."""
@@ -23,8 +25,10 @@ def main():
 
     # Load config
     config_path = script_dir / "config.json"
-    with open(config_path, 'r', encoding="utf-8") as f:
-        config = json.load(f)
+    config = load_config(str(config_path))  # REPLACED: now uses config_loader
+
+    # Memory check (now config exists)
+    validate_memory_requirements(world_dir, config)
 
     data_types = config['data_type']['selected']
     output_formats = config['desired_output']['selected']
@@ -43,36 +47,53 @@ def main():
             upc = ProcessorDispatcher.dispatch(files_by_type[data_type], config_copy)
             world.add_point_cloud(data_type, upc)
 
-    # Merge all point clouds
-    merged_upc = world.merge_all()
+    # Each data type is processed as separate scene
+    print(f"\nProcessed {len(world.list_point_clouds())} scene(s):")
+    for key in world.list_point_clouds():
+        upc = world.get_point_cloud(key)
+        print(f"  - {key}: {len(upc.pcd.points):,} points")
 
     # Setup output directory
     output_dir = script_dir / "output"
     output_dir.mkdir(exist_ok=True)
 
+# Export functions commented out until further development can be done.
     # Export based on config
-    for output_format in output_formats:
-        if output_format == 'point_cloud':
-            output_path = output_dir / 'unified_pointcloud.ply'
-            exporter.export_ply(merged_upc, output_path)
+    # for output_format in output_formats:
+    #     if output_format == 'point_cloud':
+    #         output_path = output_dir / 'unified_pointcloud.ply'
+    #         export_ply(merged_upc, output_path)
 
-        elif output_format == 'labeled_point_cloud':
-            # TODO: Run ML inference to create LabeledPointCloud
-            # For now, warn user
-            print("Warning: labeled_point_cloud requires ML inference (not yet implemented)")
-            # labeled_upc = run_ml_inference(merged_upc)
-            # output_path = output_dir / 'labeled_pointcloud.ply'
-            # exporter.export_labeled_ply(labeled_upc, output_path)
+    #     elif output_format == 'labeled_point_cloud':
+    #         # TODO: Run ML inference to create LabeledPointCloud
+    #         # For now, warn user
+    #         print("Warning: labeled_point_cloud requires ML inference (not yet implemented)")
+    #         # labeled_upc = run_ml_inference(merged_upc)
+    #         # output_path = output_dir / 'labeled_pointcloud.ply'
+    #         # export_labeled_ply(labeled_upc, output_path)
 
-        elif output_format == 'glTF':
-            output_path = output_dir / 'unified_mesh.gltf'
-            exporter.export_gltf(merged_upc, output_path)
+    #     elif output_format == 'glTF':
+    #         output_path = output_dir / 'unified_mesh.gltf'
+    #         export_gltf(merged_upc, output_path)
 
-        elif output_format == 'glb':
-            output_path = output_dir / 'unified_mesh.glb'
-            exporter.export_glb(merged_upc, output_path)
+    #     elif output_format == 'glb':
+    #         output_path = output_dir / 'unified_mesh.glb'
+    #         export_glb(merged_upc, output_path)
 
-    print(f"\nDone! Merged scene: {merged_upc}")
+    # print(f"\nDone! Merged scene: {merged_upc}")
+
+    print(f"\n{'='*60}")
+    print(f"World: {world}")
+    for key in world.list_point_clouds():
+        upc = world.get_point_cloud(key)
+        print(f"\nScene: {key}")
+        print(f"  Total points: {len(upc.pcd.points):,}")
+        print(f"  Has colors: {upc.pcd.has_colors()}")
+        print(f"  Has normals: {upc.pcd.has_normals()}")
+        print("  Metadata:")
+        for meta_key, value in upc.metadata.items():
+            print(f"    {meta_key}: {value}")
+    print(f"{'='*60}")
 
 if __name__ == "__main__":
     main()

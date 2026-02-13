@@ -1,12 +1,14 @@
 # Core 3D processing
 open3d==0.19.0
 trimesh>=3.15.0
+plyfile>=0.8.1  # ADD THIS LINE
 
 # Image processing
 opencv-python>=4.8.0
 
 # Scientific computing
 numpy>=1.24.0
+psutil>=5.9.0
 
 # ROS2 (optional, only needed if using rosbag processor)
 rosbag2-py>=0.15.0

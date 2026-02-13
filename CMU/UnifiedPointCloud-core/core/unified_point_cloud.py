@@ -2,9 +2,7 @@
 '''UnifiedPointCloud class definition with metadata.'''
 
 from typing import Optional, Dict, Any
-
 import open3d as o3d
-
 from utils.normalize import transform_to_stait
 
 class UnifiedPointCloud:
@@ -30,7 +28,6 @@ class UnifiedPointCloud:
     def split_by_label(self, label_key: str) -> Dict[Any, 'UnifiedPointCloud']:
         """Split point cloud into multiple UnifiedPointClouds based on a label"""
         # TODO: Implement split functionality
-        pass
 
     def __repr__(self):
         return f"UnifiedPointCloud(points={len(self.pcd.points)}, metadata={self.metadata})"
