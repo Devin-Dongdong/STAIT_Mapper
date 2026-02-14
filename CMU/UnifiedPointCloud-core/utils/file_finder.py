@@ -12,7 +12,7 @@ def find_world_files(world_dir: str, data_types: List[str]) -> Dict[str, List[st
     Args:
         world_dir: Path to World/ directory passed by main()
         data_types: List of data types to find files for
-                   Options: ["rosbag", "mesh", "point_cloud", "rgbd", "lidar"]
+                   Options: ["ros2bag", "mesh", "point_cloud", "rgbd", "lidar"]
     
     Returns:
         Dict mapping data type to list of full file paths
@@ -29,7 +29,7 @@ def find_world_files(world_dir: str, data_types: List[str]) -> Dict[str, List[st
     files_by_type = {}
 
     for data_type in data_types:
-        if data_type == "rosbag":
+        if data_type == "ros2bag":
             files = _find_rosbag_files(world_dir)
 
         elif data_type == "mesh":
@@ -57,7 +57,7 @@ def find_world_files(world_dir: str, data_types: List[str]) -> Dict[str, List[st
 
     return files_by_type
 
-def _find_rosbag_files(world_dir: Path) -> List[str]:
+def _find_ros2bag_files(world_dir: Path) -> List[str]:
     """
     Find ROS2 bag files
     

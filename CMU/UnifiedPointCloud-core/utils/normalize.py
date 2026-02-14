@@ -67,20 +67,26 @@ def transform_to_stait(pcd: o3d.geometry.PointCloud,
         "left": "+Y"
     }
     stait_unit = "cm"
-    
+
     # Check if scaling is needed
     scale_factor = get_scale_factor(selected_unit)
     if selected_unit != stait_unit:
         pcd.scale(scale_factor, center=(0, 0, 0))
         print(f"  Scaled from {selected_unit} to {stait_unit} (factor: {scale_factor})")
-    
+
     # Check if rotation is needed
     if source_coords != stait_coords:
         rotation = get_rotation_matrix(source_coords)
-        
+
         # Check if rotation matrix is identity (no actual rotation needed)
         if not np.allclose(rotation, np.eye(3)):
             pcd.rotate(rotation, center=(0, 0, 0))
-            print(f"  Rotated from {source_coords} to STAIT coordinates")
-    
+            print(
+                "  Rotated from {"
+                f"'forward': {source_coords['forward']}, "
+                f"'up': {source_coords['up']}, "
+                f"'left': {source_coords['left']}"
+                f" to STAIT standard."
+                )
+
     return pcd

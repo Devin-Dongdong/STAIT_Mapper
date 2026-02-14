@@ -23,6 +23,7 @@ class UnifiedPointCloud:
             config["units"]["selected"]
             )
         self.add_metadata("coordinate_system", "STAIT")
+        self.add_metadata("units", "cm")
         return self
 
     def split_by_label(self, label_key: str) -> Dict[Any, 'UnifiedPointCloud']:

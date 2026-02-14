@@ -1,20 +1,34 @@
 {
+  "world_directory": {
+    "_description": "Path to the directory containing the world data files (dataset).",
+    "_default": "../World/",
+    "path": "/home/mjolnir3286/dev/STAIT-project/sample_data/area-3-ply-data/"
+  },
   "data_type": {
+    "_description": "Types of data to process from the world directory. Selected must be a list of one or more strings matching _options.",
     "_options": ["ros2bag", "mesh", "point_cloud", "rgbd", "lidar"],
-    "selected": ["mesh"]
+    "selected": ["point_cloud"]
   },
   "coordinate_system": {
+      "_description": "Source coordinate system used to generate the world data files (dataset). Forward, up, and left must each be a string matching one of the _options.",
     "_options": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
     "forward": "+X",
-    "up": "+Y",
-    "left": "+Z"
+    "up": "+Z",
+    "left": "+Y"
   },
   "units": {
+    "_description": "Source units of measurement used in the world data files (dataset). Selected must be a string matching one of the _options.",
     "_options": ["mm", "cm", "m", "km", "in", "ft"],
     "selected": "cm"
   },
   "desired_output": {
-    "_options": ["point_cloud", "labeled_point_cloud", "glTF", "glb"],
-    "selected": ["point_cloud"]
+    "_description": "Desired output formats to export. Selected must be a list of one or more strings matching _options.",
+    "_options": ["point_cloud", "labeled_point_cloud", "gltf", "glb"],
+    "selected": ["gltf"]
+  },
+  "memory_check": {
+    "_description": "Settings for memory checks before processing. Strict_mode:true force quits if memory is insufficient.",
+    "strict_mode": true,
+    "safety_buffer_gb": 2.0
   }
 }
