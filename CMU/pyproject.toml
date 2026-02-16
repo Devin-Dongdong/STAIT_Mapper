@@ -42,6 +42,7 @@ joblib = "^1.5.0"
 # Mesh processing
 pymeshlab = "^2025.7"
 pillow = "^12.1.0"
+pygltflib = "^1.16.0"
 
 # Config
 configargparse = "^1.7.1"

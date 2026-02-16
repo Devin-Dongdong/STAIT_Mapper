@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List
 
 import numpy as np
 import open3d as o3d  # type: ignore
@@ -292,7 +292,7 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
 
     elif page == "Standardize Export":
         st.subheader("Standardize Export")
-        st.info("💡 **Tip**: OBJ format is more reliable than glTF/GLB. If you get errors loading GLB files, use OBJ instead.")
+        st.info("💡 **Export formats**: OBJ (most compatible), GLTF (text-based), GLB (binary, uses pygltflib)")
         
         # Find available point cloud files
         available_plys = _find_ply_files()
@@ -344,7 +344,7 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
             "Format",
             ["obj", "glb", "gltf", "both", "all"],
             index=0,
-            help="OBJ is most reliable. glTF/GLB may have compatibility issues."
+            help="OBJ: Most compatible. GLTF: Text-based. GLB: Binary (via pygltflib)."
         )
         
         # Show preview of output files
@@ -386,9 +386,14 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
 - Does not fill holes - only connects nearby points
 - More stable, less likely to crash
 - Settings:
-  - **Ball radius**: Size of the virtual ball
-  - Leave at 0 to auto-calculate from point spacing
-  - Use custom radius if auto-calculation fails
+  - **Base ball radius**: Foundation value for radius calculation (same units as point cloud)
+  - **0 (auto)**: Uses average point spacing as base
+  - **Algorithm**: Always tries 3 radii at **1.5×, 3×, 5×** the base radius
+  - **Example**: If base=0.01, tries [0.015, 0.03, 0.05]
+  - **Typical base values**: 0.005-0.02 for dense scans, 0.05-0.2 for sparse data
+  - **Too small base (e.g., 0.0001)**: All radii too small → empty mesh
+  - **Too large base (e.g., 1.0)**: All radii too large → over-smoothed
+  - **Tip**: Use "Calculate Suggested Radius" button to get your point cloud's average spacing
 
 **When to use which:**
 - 🔵 **Poisson**: Scanned environments, noisy data, need hole-filling (90% of cases)
@@ -419,19 +424,50 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
             ball_radius = 0.0
         else:  # ball_pivoting
             poisson_depth = 9
+            
+            # Initialize session state for ball radius if not exists
+            if 'ball_radius_value' not in st.session_state:
+                st.session_state.ball_radius_value = 0.0
+            
+            # Calculate suggested radius button
+            if st.button("💡 Calculate Suggested Radius", help="Calculate base radius from point cloud spacing"):
+                if input_path.exists():
+                    with st.spinner("Analyzing point cloud..."):
+                        try:
+                            pcd = o3d.io.read_point_cloud(str(input_path))
+                            distances = pcd.compute_nearest_neighbor_distance()
+                            avg_dist = float(np.mean(distances)) if len(distances) else 0.01
+                            # Suggest the base average distance (not multiplied)
+                            # The algorithm will apply 1.5×, 3×, 5× multipliers automatically
+                            calculated_radius = avg_dist
+                            st.session_state.ball_radius_value = calculated_radius
+                            st.success(f"✓ Base radius: {calculated_radius:.6f}\n\n(Average point spacing)")
+                            st.info(f"📊 Will try radii: {avg_dist*1.5:.6f}, {avg_dist*3.0:.6f}, {avg_dist*5.0:.6f}")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Failed to calculate: {e}")
+                else:
+                    st.warning("Select a valid point cloud first")
+            
             ball_radius = st.number_input(
-                "Ball radius (0 = auto-calculate)",
+                "Base ball radius (0 = auto-calculate)",
                 min_value=0.0,
-                value=0.0,
-                help="Size of virtual ball. Leave at 0 to auto-calculate from point spacing."
+                value=st.session_state.ball_radius_value,
+                step=0.0001,
+                format="%.6f",
+                help="Base radius value. Algorithm will use 1.5×, 3×, and 5× this value. Set to 0 for auto-calc from point spacing."
             )
+            
+            st.caption("💡 **Tip**: Use suggested radius button or set to 0 for auto. Algorithm always tries 3 radii (1.5×, 3×, 5×) for best mesh coverage.")
         
         # Preprocessing options
         st.markdown("### Preprocessing Options")
+        st.caption("⚙️ **Automatic preprocessing**: Outlier removal always runs. Point clouds >500k points are auto-downsampled to ~300k for stability.")
+        
         enable_downsample = st.checkbox(
-            "Enable manual downsampling",
+            "Override automatic downsampling",
             value=False,
-            help="Automatically downsamples point clouds >500k points. Enable this for manual control."
+            help="Check this to manually control the downsampling voxel size instead of using automatic calculation."
         )
         
         if enable_downsample:
@@ -441,7 +477,7 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                 max_value=10.0,
                 value=0.5,
                 step=0.1,
-                help="Larger voxel = fewer points = faster but less detail. Try 0.5-2.0 for large datasets."
+                help="Larger voxel = fewer points = faster but less detail. Leave unchecked to use automatic downsampling."
             )
         else:
             downsample_voxel = None
@@ -481,6 +517,41 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                     import traceback
                     with st.expander("Error details"):
                         st.code(traceback.format_exc())
+            
+            # Display mesh statistics outside the status container
+            if 'output_paths' in locals():
+                st.markdown("### 📊 Mesh Statistics")
+                for output_path in output_paths:
+                    if output_path.exists():
+                        try:
+                            st.write(f"**{output_path.name}**")
+                            mesh = o3d.io.read_triangle_mesh(str(output_path))
+                            
+                            vertices = np.asarray(mesh.vertices)
+                            
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                st.metric("Vertices", f"{len(mesh.vertices):,}")
+                                st.metric("Triangles", f"{len(mesh.triangles):,}")
+                                st.metric("Watertight", "✓ Yes" if mesh.is_watertight() else "✗ No")
+                            
+                            with col2:
+                                st.metric("Has Vertex Normals", "✓ Yes" if mesh.has_vertex_normals() else "✗ No")
+                                st.metric("Has Colors", "✓ Yes" if mesh.has_vertex_colors() else "✗ No")
+                                file_size_mb = output_path.stat().st_size / 1024 / 1024
+                                st.metric("File Size", f"{file_size_mb:.2f} MB")
+                            
+                            with col3:
+                                bbox = mesh.get_axis_aligned_bounding_box()
+                                bbox_size = bbox.get_max_bound() - bbox.get_min_bound()
+                                st.write("**Bounding Box:**")
+                                st.write(f"  X: {bbox_size[0]:.2f}")
+                                st.write(f"  Y: {bbox_size[1]:.2f}")
+                                st.write(f"  Z: {bbox_size[2]:.2f}")
+                            
+                            st.write(f"**Center**: ({vertices.mean(axis=0)[0]:.2f}, {vertices.mean(axis=0)[1]:.2f}, {vertices.mean(axis=0)[2]:.2f})")
+                        except Exception as e:
+                            st.warning(f"Could not load statistics for {output_path.name}: {e}")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,16 @@
 import argparse
 from pathlib import Path
 from typing import Iterable, Optional, Tuple
+import tempfile
 
 import numpy as np
 import open3d as o3d  # type: ignore
+
+try:
+    from pygltflib import GLTF2
+    HAS_PYGLTFLIB = True
+except ImportError:
+    HAS_PYGLTFLIB = False
 
 
 class ExportMeshes:
@@ -38,8 +45,47 @@ class ExportMeshes:
         if len(mesh.triangles) == 0:
             raise ValueError("Mesh has no triangles")
         
-        if not o3d.io.write_triangle_mesh(str(output_path), mesh, write_ascii=False):
-            raise RuntimeError(f"Failed to write mesh to {output_path}")
+        # Use pygltflib for GLB export (more reliable than Open3D)
+        if output_path.suffix.lower() == ".glb":
+            if not HAS_PYGLTFLIB:
+                raise ImportError(
+                    "pygltflib is required for GLB export. Install it with:\n"
+                    "  poetry add pygltflib\n"
+                    "Or use GLTF or OBJ format instead."
+                )
+            
+            print("✅ Using pygltflib for GLB export (more reliable than Open3D's ASSIMP backend)")
+            
+            # Export as GLTF first, then convert to GLB
+            with tempfile.NamedTemporaryFile(suffix=".gltf", delete=False) as tmp_gltf:
+                tmp_gltf_path = Path(tmp_gltf.name)
+            
+            try:
+                # Export to GLTF using Open3D
+                if not o3d.io.write_triangle_mesh(str(tmp_gltf_path), mesh, write_ascii=False):
+                    raise RuntimeError(f"Failed to write temporary GLTF file")
+                
+                # Convert GLTF to GLB using pygltflib
+                gltf_obj = GLTF2().load(str(tmp_gltf_path))
+                gltf_obj.save_binary(str(output_path))
+                print(f"💾 GLB export successful: {output_path.name}")
+                
+            finally:
+                # Clean up temporary GLTF file
+                if tmp_gltf_path.exists():
+                    tmp_gltf_path.unlink()
+                # Also clean up the .bin file that Open3D creates
+                tmp_bin_path = tmp_gltf_path.with_suffix(".bin")
+                if tmp_bin_path.exists():
+                    tmp_bin_path.unlink()
+        else:
+            # For GLTF, OBJ, etc., use Open3D directly
+            try:
+                success = o3d.io.write_triangle_mesh(str(output_path), mesh, write_ascii=False)
+                if not success:
+                    raise RuntimeError(f"Failed to write mesh to {output_path}")
+            except Exception as e:
+                raise RuntimeError(f"Mesh export failed: {e}") from e
         
         # Verify file was written and has size
         if not output_path.exists() or output_path.stat().st_size == 0:
@@ -104,8 +150,12 @@ class ExportMeshes:
         ball_radius: Optional[float],
     ) -> o3d.geometry.TriangleMesh:
         # Estimate normals with adaptive radius
+        bbox = pcd.get_axis_aligned_bounding_box()
+        size = np.linalg.norm(bbox.get_extent())
+        radius = size * 0.01
+
         pcd.estimate_normals(
-            search_param=o3d.geometry.KDTreeSearchParamHybrid(radius=0.1, max_nn=30)
+            search_param=o3d.geometry.KDTreeSearchParamHybrid(radius=radius, max_nn=30)
         )
         pcd.orient_normals_consistent_tangent_plane(30)
 
@@ -138,10 +188,30 @@ class ExportMeshes:
                     "4. The point cloud may have complex geometry that Poisson can't handle"
                 ) from e
         elif method == "ball_pivoting":
+            if not pcd.has_normals():
+                print("Point cloud has no normals, estimating...")
+                pcd.estimate_normals()
+                pcd.orient_normals_consistent_tangent_plane(30)
+            
             radii = _ball_pivoting_radii(pcd, ball_radius)
+            print(f"Ball pivoting with radii: {[f'{r:.6f}' for r in radii]}")
+            
             mesh = o3d.geometry.TriangleMesh.create_from_point_cloud_ball_pivoting(
                 pcd, o3d.utility.DoubleVector(radii)
             )
+            
+            print(f"Ball pivoting mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles")
+            
+            if len(mesh.vertices) == 0 or len(mesh.triangles) == 0:
+                raise RuntimeError(
+                    f"Ball pivoting produced empty mesh with radii {[f'{r:.6f}' for r in radii]}\n\n"
+                    "Suggestions:\n"
+                    "1. Try a LARGER radius (current radius may be too small)\n"
+                    "2. Use Poisson reconstruction instead\n"
+                    "3. Check that point cloud has sufficient density\n"
+                    "4. Try radius = 0 for auto-calculation\n"
+                    f"   Typical values: 0.01-0.05 for dense scans, 0.1-0.5 for sparse data"
+                )
         else:
             raise ValueError("method must be 'poisson' or 'ball_pivoting'")
 
@@ -161,11 +231,16 @@ def default_unified_pointcloud_path() -> Path:
 def _ball_pivoting_radii(
     pcd: o3d.geometry.PointCloud, ball_radius: Optional[float]
 ) -> Iterable[float]:
-    if ball_radius and ball_radius > 0:
-        return (ball_radius, ball_radius * 2.0)
+    # Calculate base distance from point cloud
     distances = pcd.compute_nearest_neighbor_distance()
     avg_dist = float(np.mean(distances)) if len(distances) else 0.01
-    return (avg_dist * 1.5, avg_dist * 2.5)
+    
+    # Use provided radius as base if given, otherwise use avg_dist
+    base_radius = ball_radius if (ball_radius and ball_radius > 0) else avg_dist
+    
+    # Always use same multipliers for consistency: 1.5x, 3x, 5x
+    # This provides good coverage from tight to loose connections
+    return (base_radius * 1.5, base_radius * 3.0, base_radius * 5.0)
 
 
 def _resolve_output_paths(output_dir: Path, output_format: str, base_name: str = "unified_mesh") -> Tuple[Path, ...]:

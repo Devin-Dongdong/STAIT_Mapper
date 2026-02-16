@@ -145,9 +145,21 @@ poetry run python export_meshes.py \
 - Only meshes where data exists (no gap filling)
 
 **Settings:**
-- `--ball-radius`: Size of the virtual ball
-  - Leave at 0 to auto-calculate from point spacing
-  - Use custom value if auto-calculation fails
+- `--ball-radius`: Base radius for the virtual ball
+  - **0 (recommended)**: Auto-calculate from point spacing
+  - **How it works**: Algorithm always tries 3 radii at **1.5×, 3×, and 5×** the base radius for optimal coverage
+  - **Base radius calculation**: 
+    - Auto (0): Uses average nearest-neighbor distance as base
+    - Manual: Provide your own base value (e.g., 0.01)
+  - **Suggested approach**: Use UI "Calculate Suggested Radius" button to get point cloud's average spacing
+  - **Example**: If avg spacing is 0.01, algorithm tries radii [0.015, 0.03, 0.05]
+  - **Too small base (e.g., 0.0001)**: All 3 radii are too small → empty mesh
+  - **Too large base (e.g., 1.0)**: All 3 radii are too large → over-smoothed
+  
+**Typical base radius values:**
+- **Dense LiDAR scans**: 0.005 - 0.02 (avg spacing ~1cm)
+- **Sparse room scans**: 0.05 - 0.2 (avg spacing ~10cm)  
+- **When unsure**: Use 0 for auto-calculate or click "Calculate Suggested Radius" in UI
 
 **When to use:**
 - You have uniformly sampled, clean point clouds
@@ -333,3 +345,6 @@ See `CMU/pyproject.toml` for version requirements.
 - **UnifiedPointCloud-core**: Generates the input point clouds
 - **UI-Menu.py**: Streamlit interface for the full pipeline
 - **External viewers**: MeshLab, Blender, CloudCompare for visualization
+
+## Challenges/ Concerns
+- There is a known limitation/bug in Open3D’s GLB export. Open3D relies on ASSIMP under the hood for GLTF/GLB, and its GLB writer can produce corrupted binary buffers, especially for Large meshes (hundreds of thousands of vertices), Meshes with degenerate triangles or unclean normals, Binary GLB output (write_ascii=False)
