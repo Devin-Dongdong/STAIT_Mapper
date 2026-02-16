@@ -1,3 +1,3 @@
 """
-StandardizeExport-core tests
+StandardizeExport tests
 """

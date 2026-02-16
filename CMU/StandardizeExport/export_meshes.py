@@ -281,7 +281,10 @@ def main() -> None:
         "--input",
         type=Path,
         default=None,
-        help="Path to unified point cloud (PLY/PCD/etc). Defaults to UnifiedPointCloud-core/output/unified_pointcloud.ply",
+        help=(
+            "Path to unified point cloud (PLY/PCD/etc). Defaults to "
+            "UnifiedPointCloud output at CMU/UnifiedPointCloud-core/output/unified_pointcloud.ply"
+        ),
     )
     parser.add_argument(
         "--output-dir",

@@ -1,5 +1,5 @@
 """
-StandardizeExport-core
+StandardizeExport
 
 Mesh reconstruction and export module for STAIT point cloud processing pipeline.
 Converts unified point clouds to mesh formats (OBJ, GLTF, GLB).

@@ -10,7 +10,7 @@ import streamlit as st  # type: ignore
 def _add_sys_paths() -> Dict[str, Path]:
     base_dir = Path(__file__).resolve().parent
     upc_dir = base_dir / "UnifiedPointCloud-core"
-    export_dir = base_dir / "StandardizeExport-core"
+    export_dir = base_dir / "StandardizeExport"
     for path in (upc_dir, export_dir):
         if str(path) not in sys.path:
             sys.path.insert(0, str(path))

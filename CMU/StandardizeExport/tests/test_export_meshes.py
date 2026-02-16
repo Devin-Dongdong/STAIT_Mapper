@@ -1,5 +1,5 @@
 """
-Tests for StandardizeExport-core export_meshes module
+Tests for StandardizeExport export_meshes module
 """
 
 import pytest

@@ -1,13 +1,13 @@
-# StandardizeExport-core
+# StandardizeExport
 
-StandardizeExport-core converts a UnifiedPointCloud output into a mesh and exports in glTF/GLB. OBJ is available as a legacy option but does not preserve mesh labels.
+StandardizeExport converts a UnifiedPointCloud output into a mesh and exports in glTF/GLB. OBJ is available as a legacy option but does not preserve mesh labels.
 
 ## What it does
 
 - Loads a unified point cloud (PLY/PCD/etc) from UnifiedPointCloud-core output
 - Preprocesses point cloud (outlier removal, optional downsampling)
 - Reconstructs a triangle mesh using Poisson or Ball Pivoting algorithms
-- Writes glTF and/or GLB to StandardizeExport-core/output/ (OBJ is legacy and does not preserve mesh labels)
+- Writes glTF and/or GLB to StandardizeExport/output/ (OBJ is legacy and does not preserve mesh labels)
 
 ## Quick start
 
@@ -34,10 +34,10 @@ cd /Users/david/Documents/Capstone/stait-core/CMU/UnifiedPointCloud-core
 poetry run python main.py
 ```
 
-2) Export mesh from StandardizeExport-core:
+2) Export mesh from StandardizeExport:
 
 ```bash
-cd /Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport-core
+cd /Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport
 poetry run python export_meshes.py --format glb --method poisson
 ```
 
@@ -58,7 +58,7 @@ You can override it with `--input` or use the dropdown in the UI.
 Outputs are written to:
 
 ```
-/Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport-core/output/
+/Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport/output/
 ```
 
 Default output names (based on `--format`):
@@ -93,7 +93,7 @@ poetry run python export_meshes.py \
 
 #### Input/Output
 - `--input`: Path to input point cloud. Default: UnifiedPointCloud-core/output/unified_pointcloud.ply
-- `--output-dir`: Output directory. Default: StandardizeExport-core/output/
+- `--output-dir`: Output directory. Default: StandardizeExport/output/
 - `--output-name`: Base filename (without extension). Default: unified_mesh
 - `--format`: Output format. Options: `gltf`, `glb`, `both` (gltf+glb), `all` (gltf+glb+obj), `obj` (legacy, no mesh labels). Default: obj (legacy)
 
@@ -283,7 +283,7 @@ exporter.export_as_gltf_or_glb(
 
 ### Streamlit integration
 
-The UI in `ui_menu.py` provides a complete example of integrating StandardizeExport-core:
+The UI in `ui_menu.py` provides a complete example of integrating StandardizeExport:
 - File selection with dropdown
 - Method selection with explanations
 - Progress indicators
