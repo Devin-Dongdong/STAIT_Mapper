@@ -1,3 +1,13 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
 # Directories to ignore
 Analysis/Python/__pycache__/
 Analysis/Python/ClassDefinitions/__pycache__/
@@ -6,3 +16,21 @@ stait-core/Capstone.code-workspace
 Wrangling/Python/stait/structures/World.py.backup
 .DS_STORE
 Capstone.code-workspace
+CMU/Sample_Data/*
+CMU/StandardizeExport/output/*
+CMU/UnifiedPointCloud-core/output/*
+
+# Large 3D data files (point clouds, meshes)
+*.ply
+*.pcd
+*.obj
+*.glb
+*.gltf
+*.stl
+*.las
+*.laz
+*.xyz
+
+# Other large data files
+*.bag
+*.rosbag
