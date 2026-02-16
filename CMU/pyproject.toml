@@ -1,0 +1,93 @@
+[tool.poetry]
+name = "stait-cmu"
+version = "0.1.0"
+description = "CMU-based point cloud processing and standardization tools for STAIT"
+authors = ["Your Name <your.email@example.com>"]
+readme = "GIT_README.md"
+packages = [
+    { include = "StandardizeExport-core" },
+    { include = "UnifiedPointCloud-core" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+
+# Core shared dependencies
+numpy = "^2.2.0"
+pandas = "^2.2.3"
+matplotlib = "^3.10.0"
+scipy = "^1.15.0"
+open3d = "0.19.0"
+pyquaternion = "^0.9.9"
+pyyaml = "^6.0.3"
+requests = "^2.32.5"
+
+# Data processing
+pyxdf = "^1.17.3"
+pyarrow = "^20.0.0"
+
+# Utilities
+click = "^8.3.1"
+attrs = "^25.4.0"
+addict = "^2.4.0"
+
+# Visualization
+plotly = "^6.5.2"
+dash = "^4.0.0"
+
+# Machine Learning
+scikit-learn = "^1.7.0"
+joblib = "^1.5.0"
+
+# Mesh processing
+pymeshlab = "^2025.7"
+pillow = "^12.1.0"
+
+# Config
+configargparse = "^1.7.1"
+
+# Jupyter support
+jupyter-core = "^5.9.0"
+nbformat = "^5.10.0"
+streamlit = "^1.54.0"
+
+[tool.poetry.group.standardize-export.dependencies]
+# StandardizeExport-core specific dependencies
+# Currently uses core dependencies (open3d, numpy)
+
+[tool.poetry.group.unified-pointcloud.dependencies]
+# UnifiedPointCloud-core specific dependencies
+trimesh = "^3.15.0"
+plyfile = "^0.8.1"
+opencv-python = "^4.8.0"
+psutil = "^5.9.0"
+
+[tool.poetry.group.ros2]
+optional = true
+
+[tool.poetry.group.ros2.dependencies]
+# ROS2 dependencies (optional)
+# Note: These must be installed via ROS2 package manager, not PyPI
+# rosbag2-py = "^0.15.0"
+# sensor-msgs-py = "^4.0.0"
+# rclpy = "^4.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+black = "^24.0.0"
+flake8 = "^7.0.0"
+mypy = "^1.8.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 100
+target-version = ['py39', 'py310', 'py311']
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false

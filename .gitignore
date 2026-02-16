@@ -6,3 +6,21 @@ stait-core/Capstone.code-workspace
 Wrangling/Python/stait/structures/World.py.backup
 .DS_STORE
 Capstone.code-workspace
+CMU/Sample_Data/*
+CMU/StandardizeExport-core/output/*
+CMU/UnifiedPointCloud-core/output/*
+
+# Large 3D data files (point clouds, meshes)
+*.ply
+*.pcd
+*.obj
+*.glb
+*.gltf
+*.stl
+*.las
+*.laz
+*.xyz
+
+# Other large data files
+*.bag
+*.rosbag
