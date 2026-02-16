@@ -89,7 +89,7 @@ def _find_ply_files() -> List[Path]:
         PATHS["upc"] / ".." / "Sample_Data" / "World" / "point_clouds",
     ]
     
-    found_files = []
+    found_files: List[Path] = []
     for search_dir in search_dirs:
         if search_dir.exists():
             found_files.extend(search_dir.glob("*.ply"))

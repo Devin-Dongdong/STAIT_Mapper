@@ -19,32 +19,6 @@ World/
 └── intrinsics.txt   # Camera intrinsics for RGB-D
 ```
 
-## Your Current Data
-
-Your `Sample_Data/Area_3_PLY/` contains PLY files but they're not in the expected `point_clouds/` subfolder. You have two options:
-
-### Option 1: Reorganize Sample_Data (Recommended)
-
-Create the expected structure:
-
-```bash
-mkdir -p Sample_Data/World/point_clouds
-cp Sample_Data/Area_3_PLY/*/*.ply Sample_Data/World/point_clouds/
-```
-
-Then in the UI, set World directory to: `/Users/david/Documents/Capstone/stait-core/CMU/Sample_Data/World`
-
-### Option 2: Use Area_3_PLY Directly
-
-If your PLY files are actually meshes (not point clouds), create:
-
-```bash
-mkdir -p Sample_Data/World/mesh
-cp Sample_Data/Area_3_PLY/*/*.ply Sample_Data/World/mesh/
-```
-
-Then select **mesh** as the data type instead of **point_cloud**.
-
 ## Running the UI
 
 ```bash
@@ -74,9 +48,6 @@ poetry run streamlit run UI-Menu.py
 5. **Poisson Depth**: Higher = more detail, slower (6-12, default 9)
 6. **Export glTF/GLB**: Converts point cloud to mesh and exports
 
-## Why Import Errors Disappeared
-
-The imports work at runtime because the code adds `UnifiedPointCloud-core/` and `StandardizeExport-core/` to `sys.path` before importing. VS Code doesn't understand this, so I added `# type: ignore` comments to suppress the warnings.
 
 ## Troubleshooting
 
