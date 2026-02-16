@@ -5,7 +5,7 @@ description = "CMU-based point cloud processing and standardization tools for ST
 authors = ["Your Name <your.email@example.com>"]
 readme = "GIT_README.md"
 packages = [
-    { include = "StandardizeExport-core" },
+    { include = "StandardizeExport" },
     { include = "UnifiedPointCloud-core" }
 ]
 
@@ -75,6 +75,7 @@ optional = true
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
+pytest-cov = "^6.0.0"
 black = "^24.0.0"
 flake8 = "^7.0.0"
 mypy = "^1.8.0"

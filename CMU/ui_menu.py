@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Dict, List
 
 import numpy as np
 import open3d as o3d  # type: ignore
@@ -108,7 +108,7 @@ def main() -> None:
         pass
 
     st.title("STAIT Pipeline Menu")
-    st.caption("Run with: poetry run streamlit run UI-Menu.py")
+    st.caption("Run with: poetry run streamlit run ui_menu.py")
 
     # Sidebar menu
     with st.sidebar:
@@ -133,7 +133,8 @@ World/
 ├── rgb/           (RGB images for RGB-D)
 └── depth/         (Depth images for RGB-D)
 ```
-If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you may need to reorganize it or select the appropriate parent folder.
+If your data is in a different structure (like `Sample_Data/Area_3_PLY`),
+you may need to reorganize it or select the appropriate parent folder.
             """
             )
 
@@ -300,7 +301,8 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
     elif page == "Standardize Export":
         st.subheader("Standardize Export")
         st.info(
-            "💡 **Export formats**: OBJ (most compatible), GLTF (text-based), GLB (binary, uses pygltflib)"
+            "💡 **Export formats**: OBJ (most compatible), "
+            "GLTF (text-based), GLB (binary, uses pygltflib)"
         )
 
         # Find available point cloud files
@@ -313,7 +315,10 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                 ply_options,
                 index=1 if len(available_plys) > 0 else 0,
                 key="input_ply_selector",
-                help="Select a point cloud file or choose 'Custom path...' to enter a different location",
+                help=(
+                    "Select a point cloud file or choose 'Custom path...' "
+                    "to enter a different location"
+                ),
             )
 
             if selected_ply == "Custom path...":
@@ -340,7 +345,8 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                     )
         else:
             st.warning(
-                "⚠️ No point cloud files found in output directories. Run UnifiedPointCloud first or enter a custom path."
+                "⚠️ No point cloud files found in output directories. "
+                "Run UnifiedPointCloud first or enter a custom path."
             )
             default_input = PATHS["export"] / "output" / "unified_pointcloud.ply"
             input_path = Path(st.text_input("Input point cloud", value=str(default_input)))
@@ -415,11 +421,13 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
   - **Typical base values**: 0.005-0.02 for dense scans, 0.05-0.2 for sparse data
   - **Too small base (e.g., 0.0001)**: All radii too small → empty mesh
   - **Too large base (e.g., 1.0)**: All radii too large → over-smoothed
-  - **Tip**: Use "Calculate Suggested Radius" button to get your point cloud's average spacing
+  - **Tip**: Use "Calculate Suggested Radius" button to get your point \
+cloud's average spacing
 
 **When to use which:**
 - 🔵 **Poisson**: Scanned environments, noisy data, need hole-filling (90% of cases)
-- 🟢 **Ball Pivoting**: CAD models, structured scans, want to preserve exact geometry, Poisson crashes
+- 🟢 **Ball Pivoting**: CAD models, structured scans, want to preserve exact \
+geometry, Poisson crashes
 
 **Preprocessing:**
 - Large point clouds (>500k points) are automatically downsampled for stability
@@ -471,7 +479,8 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                                 f"✓ Base radius: {calculated_radius:.6f}\n\n(Average point spacing)"
                             )
                             st.info(
-                                f"📊 Will try radii: {avg_dist*1.5:.6f}, {avg_dist*3.0:.6f}, {avg_dist*5.0:.6f}"
+                                f"📊 Will try radii: {avg_dist*1.5:.6f}, "
+                                f"{avg_dist*3.0:.6f}, {avg_dist*5.0:.6f}"
                             )
                             st.rerun()
                         except Exception as e:
@@ -485,23 +494,31 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                 value=st.session_state.ball_radius_value,
                 step=0.0001,
                 format="%.6f",
-                help="Base radius value. Algorithm will use 1.5×, 3×, and 5× this value. Set to 0 for auto-calc from point spacing.",
+                help=(
+                    "Base radius value. Algorithm will use 1.5×, 3×, and 5× "
+                    "this value. Set to 0 for auto-calc from point spacing."
+                ),
             )
 
             st.caption(
-                "💡 **Tip**: Use suggested radius button or set to 0 for auto. Algorithm always tries 3 radii (1.5×, 3×, 5×) for best mesh coverage."
+                "💡 **Tip**: Use suggested radius button or set to 0 for auto. "
+                "Algorithm always tries 3 radii (1.5×, 3×, 5×) for best mesh coverage."
             )
 
         # Preprocessing options
         st.markdown("### Preprocessing Options")
         st.caption(
-            "⚙️ **Automatic preprocessing**: Outlier removal always runs. Point clouds >500k points are auto-downsampled to ~300k for stability."
+            "⚙️ **Automatic preprocessing**: Outlier removal always runs. "
+            "Point clouds >500k points are auto-downsampled to ~300k for stability."
         )
 
         enable_downsample = st.checkbox(
             "Override automatic downsampling",
             value=False,
-            help="Check this to manually control the downsampling voxel size instead of using automatic calculation.",
+            help=(
+                "Check this to manually control the downsampling voxel size "
+                "instead of using automatic calculation."
+            ),
         )
 
         if enable_downsample:
@@ -511,7 +528,10 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                 max_value=10.0,
                 value=0.5,
                 step=0.1,
-                help="Larger voxel = fewer points = faster but less detail. Leave unchecked to use automatic downsampling.",
+                help=(
+                    "Larger voxel = fewer points = faster but less detail. "
+                    "Leave unchecked to use automatic downsampling."
+                ),
             )
         else:
             downsample_voxel = None
@@ -590,7 +610,9 @@ If your data is in a different structure (like `Sample_Data/Area_3_PLY`), you ma
                                 st.write(f"  Z: {bbox_size[2]:.2f}")
 
                             st.write(
-                                f"**Center**: ({vertices.mean(axis=0)[0]:.2f}, {vertices.mean(axis=0)[1]:.2f}, {vertices.mean(axis=0)[2]:.2f})"
+                                f"**Center**: ({vertices.mean(axis=0)[0]:.2f}, "
+                                f"{vertices.mean(axis=0)[1]:.2f}, "
+                                f"{vertices.mean(axis=0)[2]:.2f})"
                             )
                         except Exception as e:
                             st.warning(f"Could not load statistics for {output_path.name}: {e}")

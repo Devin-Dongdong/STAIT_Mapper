@@ -63,8 +63,9 @@ class ExportMeshes:
 
             try:
                 # Export to GLTF using Open3D
-                if not o3d.io.write_triangle_mesh(str(tmp_gltf_path), mesh, write_ascii=False):
-                    raise RuntimeError(f"Failed to write temporary GLTF file")
+                success = o3d.io.write_triangle_mesh(str(tmp_gltf_path), mesh, write_ascii=False)
+                if not success:
+                    raise RuntimeError("Failed to write temporary GLTF file")
 
                 # Convert GLTF to GLB using pygltflib
                 gltf_obj = GLTF2().load(str(tmp_gltf_path))
@@ -178,7 +179,8 @@ class ExportMeshes:
                 # Crop to original point cloud bounds
                 mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())
                 print(
-                    f"Poisson mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles"
+                    f"Poisson mesh: {len(mesh.vertices):,} vertices, "
+                    f"{len(mesh.triangles):,} triangles"
                 )
 
             except RuntimeError as e:
@@ -204,12 +206,14 @@ class ExportMeshes:
             )
 
             print(
-                f"Ball pivoting mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles"
+                f"Ball pivoting mesh: {len(mesh.vertices):,} vertices, "
+                f"{len(mesh.triangles):,} triangles"
             )
 
             if len(mesh.vertices) == 0 or len(mesh.triangles) == 0:
                 raise RuntimeError(
-                    f"Ball pivoting produced empty mesh with radii {[f'{r:.6f}' for r in radii]}\n\n"
+                    f"Ball pivoting produced empty mesh with radii "
+                    f"{[f'{r:.6f}' for r in radii]}\n\n"
                     "Suggestions:\n"
                     "1. Try a LARGER radius (current radius may be too small)\n"
                     "2. Use Poisson reconstruction instead\n"

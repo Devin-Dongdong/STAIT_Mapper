@@ -1,4 +1,4 @@
-# UI-Menu.py - Streamlit Interface Guide
+# ui_menu.py - Streamlit Interface Guide
 
 ## What is the World Directory?
 
@@ -23,7 +23,7 @@ World/
 
 ```bash
 cd /Users/david/Documents/Capstone/stait-core/CMU
-poetry run streamlit run UI-Menu.py
+poetry run streamlit run ui_menu.py
 ```
 
 ## Workflow

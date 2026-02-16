@@ -17,7 +17,7 @@ StandardizeExport-core converts a UnifiedPointCloud output into a mesh and expor
 
 ```bash
 cd /Users/david/Documents/Capstone/stait-core/CMU
-poetry run streamlit run UI-Menu.py
+poetry run streamlit run ui_menu.py
 ```
 
 2) Navigate to "Standardize Export" in the sidebar
@@ -283,13 +283,13 @@ exporter.export_as_gltf_or_glb(
 
 ### Streamlit integration
 
-The UI in `UI-Menu.py` provides a complete example of integrating StandardizeExport-core:
+The UI in `ui_menu.py` provides a complete example of integrating StandardizeExport-core:
 - File selection with dropdown
 - Method selection with explanations
 - Progress indicators
 - Error handling
 
-See `UI-Menu.py` lines 256-474 for the full implementation.
+See `ui_menu.py` lines 256-474 for the full implementation.
 
 ## Architecture
 
@@ -343,7 +343,7 @@ See `CMU/pyproject.toml` for version requirements.
 ## Related tools
 
 - **UnifiedPointCloud-core**: Generates the input point clouds
-- **UI-Menu.py**: Streamlit interface for the full pipeline
+- **ui_menu.py**: Streamlit interface for the full pipeline
 - **External viewers**: MeshLab, Blender, CloudCompare for visualization
 
 ## Challenges/ Concerns
