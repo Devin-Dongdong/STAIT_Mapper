@@ -8,12 +8,7 @@ import tempfile
 import numpy as np
 import open3d as o3d
 
-# Add parent directory to path
-import sys
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from export_meshes import (
+from ..export_meshes import (
     ExportMeshes,
     _ball_pivoting_radii,
     _resolve_output_paths,
