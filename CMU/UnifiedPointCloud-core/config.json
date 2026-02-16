@@ -2,7 +2,7 @@
   "world_directory": {
     "_description": "Path to the directory containing the world data files (dataset).",
     "_default": "../World/",
-    "path": 
+    "path": ""
   },
   "data_type": {
     "_description": "Types of data to process from the world directory. Selected must be a list of one or more strings matching _options.",
