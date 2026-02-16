@@ -112,6 +112,20 @@ class LabeledPointCloud:
         subset_upc = UnifiedPointCloud(new_pcd, metadata=self.metadata.copy())
         return LabeledPointCloud(subset_upc, new_labels, new_scores, self.label_names)
 
+    def split_by_label(self) -> list:
+        """
+        Split the labeled point cloud into separate LabeledPointClouds for each unique label.
+
+        Returns:
+            List of LabeledPointCloud objects, one per unique label.
+        """
+        unique_labels = np.unique(self.labels)
+        split_lpcs = []
+        for label in unique_labels:
+            lpc = self.extract_label(label)
+            split_lpcs.append(lpc)
+        return split_lpcs
+
     def get_label_statistics(self) -> Dict[str, int]:
         """Get point counts per label."""
         unique, counts = np.unique(self.labels, return_counts=True)

@@ -26,9 +26,5 @@ class UnifiedPointCloud:
         self.add_metadata("units", "cm")
         return self
 
-    def split_by_label(self, label_key: str) -> Dict[Any, 'UnifiedPointCloud']:
-        """Split point cloud into multiple UnifiedPointClouds based on a label"""
-        # TODO: Implement split functionality
-
     def __repr__(self):
         return f"UnifiedPointCloud(points={len(self.pcd.points)}, metadata={self.metadata})"
