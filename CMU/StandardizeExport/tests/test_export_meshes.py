@@ -1,3 +1,4 @@
+# pyright: reportMissingTypeStubs=false
 """
 Tests for StandardizeExport export_meshes module
 """
@@ -6,7 +7,7 @@ import pytest
 from pathlib import Path
 import tempfile
 import numpy as np
-import open3d as o3d
+import open3d as o3d  # type: ignore[import-untyped]
 
 from ..export_meshes import (
     ExportMeshes,

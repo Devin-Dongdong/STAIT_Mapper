@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
-import open3d as o3d  # type: ignore
-import streamlit as st  # type: ignore
+import open3d as o3d 
+import streamlit as st 
 
 
 def _add_sys_paths() -> Dict[str, Path]:
