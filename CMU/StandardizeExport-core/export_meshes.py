@@ -7,7 +7,8 @@ import numpy as np
 import open3d as o3d  # type: ignore
 
 try:
-    from pygltflib import GLTF2
+    from pygltflib import GLTF2  # type: ignore
+
     HAS_PYGLTFLIB = True
 except ImportError:
     HAS_PYGLTFLIB = False
@@ -27,10 +28,10 @@ class ExportMeshes:
     ) -> Path:
         pcd_path = self._resolve_point_cloud_path()
         pcd = self._load_point_cloud(pcd_path)
-        
+
         # Preprocess point cloud
         pcd = self._preprocess_point_cloud(pcd, downsample_voxel_size)
-        
+
         mesh = self._point_cloud_to_mesh(
             pcd,
             method=method,
@@ -38,13 +39,13 @@ class ExportMeshes:
             ball_radius=ball_radius,
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Validate mesh before export
         if len(mesh.vertices) == 0:
             raise ValueError("Mesh has no vertices")
         if len(mesh.triangles) == 0:
             raise ValueError("Mesh has no triangles")
-        
+
         # Use pygltflib for GLB export (more reliable than Open3D)
         if output_path.suffix.lower() == ".glb":
             if not HAS_PYGLTFLIB:
@@ -53,23 +54,23 @@ class ExportMeshes:
                     "  poetry add pygltflib\n"
                     "Or use GLTF or OBJ format instead."
                 )
-            
+
             print("✅ Using pygltflib for GLB export (more reliable than Open3D's ASSIMP backend)")
-            
+
             # Export as GLTF first, then convert to GLB
             with tempfile.NamedTemporaryFile(suffix=".gltf", delete=False) as tmp_gltf:
                 tmp_gltf_path = Path(tmp_gltf.name)
-            
+
             try:
                 # Export to GLTF using Open3D
                 if not o3d.io.write_triangle_mesh(str(tmp_gltf_path), mesh, write_ascii=False):
                     raise RuntimeError(f"Failed to write temporary GLTF file")
-                
+
                 # Convert GLTF to GLB using pygltflib
                 gltf_obj = GLTF2().load(str(tmp_gltf_path))
                 gltf_obj.save_binary(str(output_path))
                 print(f"💾 GLB export successful: {output_path.name}")
-                
+
             finally:
                 # Clean up temporary GLTF file
                 if tmp_gltf_path.exists():
@@ -86,11 +87,11 @@ class ExportMeshes:
                     raise RuntimeError(f"Failed to write mesh to {output_path}")
             except Exception as e:
                 raise RuntimeError(f"Mesh export failed: {e}") from e
-        
+
         # Verify file was written and has size
         if not output_path.exists() or output_path.stat().st_size == 0:
             raise RuntimeError(f"Mesh file is empty or not written: {output_path}")
-        
+
         return output_path
 
     def _resolve_point_cloud_path(self) -> Path:
@@ -111,7 +112,7 @@ class ExportMeshes:
         if len(pcd.points) == 0:
             raise ValueError(f"Point cloud is empty: {path}")
         return pcd
-    
+
     @staticmethod
     def _preprocess_point_cloud(
         pcd: o3d.geometry.PointCloud,
@@ -119,11 +120,11 @@ class ExportMeshes:
     ) -> o3d.geometry.PointCloud:
         """Preprocess point cloud to improve mesh reconstruction reliability."""
         print(f"Original point cloud: {len(pcd.points):,} points")
-        
+
         # Remove statistical outliers to clean noise
         pcd, _ = pcd.remove_statistical_outlier(nb_neighbors=20, std_ratio=2.0)
         print(f"After outlier removal: {len(pcd.points):,} points")
-        
+
         # Downsample if requested or if point cloud is very large
         if downsample_voxel_size is None:
             # Auto-calculate voxel size for large point clouds
@@ -135,11 +136,11 @@ class ExportMeshes:
                 # Target ~300k points
                 downsample_voxel_size = avg_dimension / 100
                 print(f"Auto-downsampling with voxel size: {downsample_voxel_size:.4f}")
-        
+
         if downsample_voxel_size and downsample_voxel_size > 0:
             pcd = pcd.voxel_down_sample(voxel_size=downsample_voxel_size)
             print(f"After downsampling: {len(pcd.points):,} points")
-        
+
         return pcd
 
     @staticmethod
@@ -165,7 +166,7 @@ class ExportMeshes:
                 mesh, densities = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(
                     pcd, depth=poisson_depth, width=0, scale=1.1, linear_fit=False
                 )
-                
+
                 # Remove low-density vertices (often artifacts)
                 if len(densities) > 0:
                     densities = np.asarray(densities)
@@ -173,11 +174,13 @@ class ExportMeshes:
                     vertices_to_remove = densities < density_threshold
                     mesh.remove_vertices_by_mask(vertices_to_remove)
                     print(f"Removed {vertices_to_remove.sum()} low-density vertices")
-                
+
                 # Crop to original point cloud bounds
                 mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())
-                print(f"Poisson mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles")
-                
+                print(
+                    f"Poisson mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles"
+                )
+
             except RuntimeError as e:
                 raise RuntimeError(
                     f"Poisson reconstruction failed: {e}\n\n"
@@ -192,16 +195,18 @@ class ExportMeshes:
                 print("Point cloud has no normals, estimating...")
                 pcd.estimate_normals()
                 pcd.orient_normals_consistent_tangent_plane(30)
-            
+
             radii = _ball_pivoting_radii(pcd, ball_radius)
             print(f"Ball pivoting with radii: {[f'{r:.6f}' for r in radii]}")
-            
+
             mesh = o3d.geometry.TriangleMesh.create_from_point_cloud_ball_pivoting(
                 pcd, o3d.utility.DoubleVector(radii)
             )
-            
-            print(f"Ball pivoting mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles")
-            
+
+            print(
+                f"Ball pivoting mesh: {len(mesh.vertices):,} vertices, {len(mesh.triangles):,} triangles"
+            )
+
             if len(mesh.vertices) == 0 or len(mesh.triangles) == 0:
                 raise RuntimeError(
                     f"Ball pivoting produced empty mesh with radii {[f'{r:.6f}' for r in radii]}\n\n"
@@ -234,16 +239,18 @@ def _ball_pivoting_radii(
     # Calculate base distance from point cloud
     distances = pcd.compute_nearest_neighbor_distance()
     avg_dist = float(np.mean(distances)) if len(distances) else 0.01
-    
+
     # Use provided radius as base if given, otherwise use avg_dist
     base_radius = ball_radius if (ball_radius and ball_radius > 0) else avg_dist
-    
+
     # Always use same multipliers for consistency: 1.5x, 3x, 5x
     # This provides good coverage from tight to loose connections
     return (base_radius * 1.5, base_radius * 3.0, base_radius * 5.0)
 
 
-def _resolve_output_paths(output_dir: Path, output_format: str, base_name: str = "unified_mesh") -> Tuple[Path, ...]:
+def _resolve_output_paths(
+    output_dir: Path, output_format: str, base_name: str = "unified_mesh"
+) -> Tuple[Path, ...]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if output_format == "gltf":
         return (output_dir / f"{base_name}.gltf",)
@@ -254,7 +261,11 @@ def _resolve_output_paths(output_dir: Path, output_format: str, base_name: str =
     if output_format == "both":
         return (output_dir / f"{base_name}.gltf", output_dir / f"{base_name}.glb")
     if output_format == "all":
-        return (output_dir / f"{base_name}.gltf", output_dir / f"{base_name}.glb", output_dir / f"{base_name}.obj")
+        return (
+            output_dir / f"{base_name}.gltf",
+            output_dir / f"{base_name}.glb",
+            output_dir / f"{base_name}.obj",
+        )
     raise ValueError("output_format must be 'gltf', 'glb', 'obj', 'both', or 'all'")
 
 
