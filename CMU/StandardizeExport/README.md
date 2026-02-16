@@ -1,13 +1,13 @@
 # StandardizeExport-core
 
-StandardizeExport-core converts a UnifiedPointCloud output into a mesh and exports in multiple formats (OBJ, glTF, GLB). It is designed to consume the output of UnifiedPointCloud-core without modifying that project.
+StandardizeExport-core converts a UnifiedPointCloud output into a mesh and exports in glTF/GLB. OBJ is available as a legacy option but does not preserve mesh labels.
 
 ## What it does
 
 - Loads a unified point cloud (PLY/PCD/etc) from UnifiedPointCloud-core output
 - Preprocesses point cloud (outlier removal, optional downsampling)
 - Reconstructs a triangle mesh using Poisson or Ball Pivoting algorithms
-- Writes OBJ, glTF, and/or GLB to StandardizeExport-core/output/
+- Writes glTF and/or GLB to StandardizeExport-core/output/ (OBJ is legacy and does not preserve mesh labels)
 
 ## Quick start
 
@@ -38,7 +38,7 @@ poetry run python main.py
 
 ```bash
 cd /Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport-core
-poetry run python export_meshes.py --format obj --method poisson
+poetry run python export_meshes.py --format glb --method poisson
 ```
 
 ## Inputs and outputs
@@ -61,10 +61,10 @@ Outputs are written to:
 /Users/david/Documents/Capstone/stait-core/CMU/StandardizeExport-core/output/
 ```
 
-Default output names:
-- `unified_mesh.obj`
+Default output names (based on `--format`):
 - `unified_mesh.gltf`
 - `unified_mesh.glb`
+- `unified_mesh.obj` (legacy, no mesh labels)
 
 You can customize the filename with `--output-name` or in the UI.
 
@@ -73,7 +73,7 @@ You can customize the filename with `--output-name` or in the UI.
 ### Basic usage
 
 ```bash
-poetry run python export_meshes.py --format obj
+poetry run python export_meshes.py --format glb
 ```
 
 ### Full options
@@ -83,7 +83,7 @@ poetry run python export_meshes.py \
   --input /path/to/point_cloud.ply \
   --output-dir /path/to/output \
   --output-name my_mesh \
-  --format obj \
+  --format glb \
   --method poisson \
   --poisson-depth 8 \
   --downsample 0.5
@@ -95,7 +95,7 @@ poetry run python export_meshes.py \
 - `--input`: Path to input point cloud. Default: UnifiedPointCloud-core/output/unified_pointcloud.ply
 - `--output-dir`: Output directory. Default: StandardizeExport-core/output/
 - `--output-name`: Base filename (without extension). Default: unified_mesh
-- `--format`: Output format. Options: `obj`, `gltf`, `glb`, `both` (gltf+glb), `all` (obj+gltf+glb). Default: obj
+- `--format`: Output format. Options: `gltf`, `glb`, `both` (gltf+glb), `all` (gltf+glb+obj), `obj` (legacy, no mesh labels). Default: obj (legacy)
 
 #### Reconstruction method
 - `--method`: Meshing algorithm. Options: `poisson`, `ball_pivoting`. Default: poisson
@@ -197,11 +197,11 @@ poetry run python export_meshes.py --downsample 0.5 --method poisson --poisson-d
 
 | Format | Pros | Cons | Best for |
 |--------|------|------|----------|
-| **OBJ** | Simple, stable, widely supported | No materials, no animations | Local viewing, debugging, maximum compatibility |
 | **glTF** | Web standard, PBR materials, animations | More complex, larger files | Web applications, game engines |
 | **GLB** | Binary glTF, smaller files | Can have buffer corruption issues | Web deployment, compact distribution |
+| **OBJ** | Simple, stable, widely supported | Does not preserve mesh labels | Debugging, maximum compatibility |
 
-**Recommendation:** Use **OBJ** for most cases. It's the most reliable format and works in all 3D software (MeshLab, Blender, CloudCompare).
+**Recommendation:** Use **glTF** or **GLB** to preserve mesh labels. Use **OBJ** only as a legacy fallback.
 
 ## Troubleshooting
 
@@ -221,7 +221,7 @@ poetry run python export_meshes.py --downsample 0.5 --method poisson --poisson-d
 
 **Solutions:**
 1. Check input point cloud has normals: `o3d.io.read_point_cloud(path).has_normals()`
-2. Use OBJ format instead of GLB: `--format obj`
+2. Use glTF instead of GLB: `--format gltf`
 3. Verify point cloud isn't empty or corrupted
 4. Try Ball Pivoting if Poisson fails
 
@@ -247,7 +247,7 @@ poetry run python export_meshes.py --downsample 0.5 --method poisson --poisson-d
 
 **Error:** "Buffer view with offset/length ... is out of range"
 
-**Solution:** GLB format can have corruption issues. Use OBJ instead: `--format obj`
+**Solution:** GLB format can have corruption issues. Use glTF instead: `--format gltf`
 
 ## Programmatic usage
 
@@ -260,14 +260,14 @@ from export_meshes import ExportMeshes
 # Basic usage
 exporter = ExportMeshes(point_cloud_path=Path("input.ply"))
 exporter.export_as_gltf_or_glb(
-    output_path=Path("output/my_mesh.obj"),
+  output_path=Path("output/my_mesh.gltf"),
     method="poisson",
     poisson_depth=8
 )
 
 # With preprocessing
 exporter.export_as_gltf_or_glb(
-    output_path=Path("output/my_mesh.obj"),
+  output_path=Path("output/my_mesh.gltf"),
     method="poisson",
     poisson_depth=8,
     downsample_voxel_size=0.5  # Manual downsampling
@@ -275,7 +275,7 @@ exporter.export_as_gltf_or_glb(
 
 # Ball Pivoting
 exporter.export_as_gltf_or_glb(
-    output_path=Path("output/my_mesh.obj"),
+  output_path=Path("output/my_mesh.gltf"),
     method="ball_pivoting",
     ball_radius=0.0  # Auto-calculate
 )
