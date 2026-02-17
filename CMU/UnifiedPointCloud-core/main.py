@@ -4,6 +4,7 @@
 import sys
 import json
 import numpy as np
+import open3d as o3d
 from pathlib import Path
 from utils.file_finder import find_world_files
 # from utils.exporter import export_ply, export_labeled_ply, export_gltf, export_glb
@@ -141,6 +142,8 @@ def main():
         for meta_key, value in upc.metadata.items():
             print(f"    {meta_key}: {value}")
     print(f"{'='*60}")
+
+    o3d.visualization.draw_plotly([upc.pcd for upc in world.unified_point_clouds.values()], point_sample_factor=0.005)
 
 if __name__ == "__main__":
     main()

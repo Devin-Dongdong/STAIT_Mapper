@@ -56,6 +56,11 @@ def merge_meshes_per_subfolder(world_dir: Path, merge_output: bool = False) -> D
         for mesh_file in sorted(mesh_files):
             mesh = trimesh.load(str(mesh_file))
             merged_mesh = trimesh.util.concatenate([merged_mesh, mesh])
+        
+        #added cleanup of merged mesh to prevent duplicate vertices/faces, overlapping geometry, etc.
+        merged_mesh.merge_vertices()
+        merged_mesh.process(validate=True)
+        merged_mesh.remove_unreferenced_vertices()
 
         if merge_output:
             # Write merged mesh

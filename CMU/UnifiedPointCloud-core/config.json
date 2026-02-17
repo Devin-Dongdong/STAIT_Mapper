@@ -2,7 +2,7 @@
   "world_directory": {
     "_description": "Path to the directory containing the world data files (dataset).",
     "_default": "../World/",
-    "path": ""
+    "path": "/home/mjolnir3286/dev/STAIT-project/sample_data/multi_test"
   },
   "data_type": {
     "_description": "Types of data to process from the world directory. Selected must be a list of one or more strings matching _options.",
@@ -12,19 +12,19 @@
   "coordinate_system": {
       "_description": "Source coordinate system used to generate the world data files (dataset). Forward, up, and left must each be a string matching one of the _options.",
     "_options": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
-    "forward": "+X",
-    "up": "+Z",
-    "left": "+Y"
+    "forward": "+Z",
+    "up": "+Y",
+    "left": "-X"
   },
   "units": {
     "_description": "Source units of measurement used in the world data files (dataset). Selected must be a string matching one of the _options.",
     "_options": ["mm", "cm", "m", "km", "in", "ft"],
-    "selected": "cm"
+    "selected": "mm"
   },
   "desired_output": {
     "_description": "Desired output formats to export. Selected must be a list of one or more strings matching _options.",
     "_options": ["point_cloud", "labeled_point_cloud", "gltf", "glb"],
-    "selected": ["gltf"]
+    "selected": ["point_cloud"]
   },
   "memory_check": {
     "_description": "Settings for memory checks before processing. Strict_mode:true force quits if memory is insufficient.",

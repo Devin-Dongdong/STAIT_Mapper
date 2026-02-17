@@ -36,24 +36,19 @@ class RGBDProcessor(BaseProcessor):
     def __init__(
             self,
             config: Dict,
-            intrinsics_path: str = "World/intrinsics.txt",
+            intrinsics_path: Optional[str] = None,
             rgb_dir: str = "rgb",
             depth_dir: str = "depth"
             ):
-        """
-        Initialize RGBD processor
-        
-        Args:
-            config: Configuration dictionary
-            intrinsics_path: Path to intrinsics.txt file
-            rgb_dir: Name of RGB subdirectory
-            depth_dir: Name of depth subdirectory
-        """
         super().__init__(config)
         self.rgb_dir = rgb_dir
         self.depth_dir = depth_dir
 
-        # Load camera intrinsics from file
+        # Use config path if intrinsics_path is not provided
+        if intrinsics_path is None:
+            world_dir = config.get('world_directory', {}).get('path', '../World/')
+            intrinsics_path = str(Path(world_dir) / "Intrinsics.txt")
+
         self.intrinsics = self._load_intrinsics(intrinsics_path)
 
     def _load_intrinsics(self, intrinsics_path: str) -> Dict[str, float]:
@@ -263,6 +258,10 @@ class RGBDProcessor(BaseProcessor):
         # Read depth image
         depth_image = cv2.imread(str(depth_path), cv2.IMREAD_ANYDEPTH)
 
+        if rgb_image.shape[:2] != depth_image.shape[:2]:
+            # Resize RGB image to match depth image size
+            rgb_image = cv2.resize(rgb_image, (depth_image.shape[1], depth_image.shape[0]), interpolation=cv2.INTER_LINEAR)
+
         # Create Open3D RGB-D image
         o3d_rgb = o3d.geometry.Image(rgb_image)
         o3d_depth = o3d.geometry.Image(depth_image.astype(np.uint16))
@@ -288,6 +287,6 @@ class RGBDProcessor(BaseProcessor):
         pcd = o3d.geometry.PointCloud.create_from_rgbd_image(rgbd_image, intrinsics)
 
         # Add color to point cloud
-        pcd.colors = o3d.utility.Vector3dDouble(np.asarray(o3d_rgb) / 255.0)
+        # pcd.colors = o3d.utility.Vector3dVector(np.asarray(o3d_rgb) / 255.0)
 
         return pcd
