@@ -14,5 +14,3 @@ logs/
 cache/
 *.log
 
-# if you cloned Open3D-ML inside this repo (usually ignore)
-Open3D-ML/
