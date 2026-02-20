@@ -1,16 +1,41 @@
+# ===============================
+# Python virtual environments
+# ===============================
 .venv*/
 .venv310/
-__pycache__/
-*.pyc
 .python-version
 
-# data / models (keep out of git)
+# ===============================
+# Python cache files
+# ===============================
+__pycache__/
+*.pyc
+
+# ===============================
+# Data (exclude large files)
+# ===============================
 datasets/
 data/
-models/
 
-# caches / logs
+# ===============================
+# Logs / Runtime artifacts
+# ===============================
 logs/
 cache/
 *.log
+debug.log
 
+# macOS junk
+.DS_Store
+
+# Large datasets / raw world files
+CMU/World/
+datasets/
+data/
+
+
+# Outputs: keep only final results, ignore logs/debug
+output/*.log
+output/debug.log
+
+Open3D-ML/

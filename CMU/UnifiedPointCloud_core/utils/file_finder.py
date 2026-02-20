@@ -109,31 +109,50 @@ def _find_mesh_files(world_dir: Path) -> List[str]:
     files = sorted([str(f) for f in files])
     return files
 
+# def _find_point_cloud_files(world_dir: Path) -> List[str]:
+#     """
+#     Find point cloud files (PLY, PCD, XYZ, LAS)
+    
+#     Expected structure:
+#         World/point_clouds/
+#         ├── scan1.ply
+#         ├── scan2.pcd
+#         ├── scan3.xyz
+#         └── scan4.las
+#     """
+#     point_clouds_dir = world_dir / "point_clouds"
+
+#     if not point_clouds_dir.exists():
+#         return []
+
+#     # Search for point cloud files
+#     extensions = ["*.ply", "*.pcd", "*.xyz", "*.las"]
+#     files = []
+
+#     for ext in extensions:
+#         files.extend(point_clouds_dir.glob(ext))
+
+#     files = sorted([str(f) for f in files])
+#     return files
+
 def _find_point_cloud_files(world_dir: Path) -> List[str]:
     """
     Find point cloud files (PLY, PCD, XYZ, LAS)
-    
-    Expected structure:
-        World/point_clouds/
-        ├── scan1.ply
-        ├── scan2.pcd
-        ├── scan3.xyz
-        └── scan4.las
+
+    Recursively searches entire World directory.
+    Works for nested datasets like S3DIS.
     """
-    point_clouds_dir = world_dir / "point_clouds"
 
-    if not point_clouds_dir.exists():
-        return []
-
-    # Search for point cloud files
     extensions = ["*.ply", "*.pcd", "*.xyz", "*.las"]
     files = []
 
     for ext in extensions:
-        files.extend(point_clouds_dir.glob(ext))
+        files.extend(world_dir.rglob(ext))   # 🔥 recursive search
 
-    files = sorted([str(f) for f in files])
-    return files
+    # Optional: ignore S3DIS annotation pieces
+    files = [f for f in files if "Annotations" not in f.parts]
+
+    return sorted(str(f) for f in files)
 
 def _find_rgbd_files(world_dir: Path) -> List[str]:
     """

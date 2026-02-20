@@ -1,39 +1,274 @@
-# Spatio-Temporal Analysis and Inference Toolkit (STAIT)
+# STAIT Python Pipeline — 3D Semantic Segmentation + DBSCAN Instance Extraction - Overview
 
-Welcome to the Spatio-Temporal Analysis and Inference Toolkit (STAIT) !
-Head over to the [Wiki](https://gitlab.sitcore.net/VisualSearch/sg-stait/stait-core/-/wikis/home) to learn more. 
+----------------------------------------------------------------------------------------------------------------------------------
+
+## This repository focuses specifically on the Python 3D scene processing pipeline, which performs:
+
+✔ Unified 3D point cloud construction
+
+✔ Semantic segmentation using RandLA-Net (Open3D-ML)
+
+✔ Per-point confidence estimation
+
+✔ Per-class DBSCAN clustering
+
+✔ Object-level bounding box extraction (AABB + OBB)
+
+✔ Structured world-layer export for downstream systems (e.g., STAIT-Mapper)
+
+The goal of this pipeline is to transform raw 3D scene data into structured, object-level representations suitable for spatial analytics and world-layer integration.
+
+## Why This Pipeline Exists
+
+**While many MR and robotics frameworks exist, none we identified fully support:**
+
+Multi-agent integration (humans and robots)
+
+Mixed-reality HMD pipelines
+
+Eye-tracking integration
+
+Heterogeneous sensor fusion (RGB-D, IMU, LiDAR, 3D gaze)
+
+Structured world-layer export
 
 
-## Description
-Toolbox of Python and MATLAB code to import, aggregate, and standardize spatio-temporal data from both humans and agents (i.e. robots). This workflow is designed to easily represent, visualize, and analyze timeseries movement data in context of the environment (e.g. objects) in three dimensions.
+## System Requirements:
 
-The tools that exist in the MR community are a fantastic start but none that we have identified have the capability of supporting data from multi-agent (humans AND agents), mixed reality HMDs and eye trackers which have a diverse range of devices, sensors and data (images, IMUs, AR/VR HMDs and eye trackers in 3D and 2D coordinates). Existing tools that we have been inspired by are: 
-- [Motion-BIDS](https://bids-specification.readthedocs.io/en/stable/modality-specific-files/motion.html)
-- [ROS](https://www.ros.org/)
-- UETack
-- [Pupil Labs Alpha Lab](https://docs.pupil-labs.com/alpha-lab/)
-- [Gaze In Wild](https://bitbucket.org/RSKothari/gaze-in-wild/src/master/)
-- [ARETT](https://github.com/AR-Eye-Tracking-Toolkit/ARETT) (and its derivative toolboxes)
-- [Salient360!](https://github.com/David-Ef/salient360Toolbox).
+Python 3.10 (recommended)
 
-There are additionally many papers out there describing tools, but they have not been made accessible to the community.
+Linux (RandLA-Net ML) / macOS / Windows
 
+16GB RAM recommended for large point clouds
+
+Optional: CUDA-compatible GPU (for faster inference)
+
+---------------------------------------------------------------------------------------------------------------------------------
 
 ## Installation
-````
-git clone https://gitlab.sitcore.net/VisualSearch/sg-stait/stait-core.git
-````
 
-## Support
-If you think you can leverage STAIT but it currently doesn't support your data types, please let us know!  Contact russell.a.cohenhoffing.civ@army.mil 
+1. **Clone the Repository**
+git clone <YOUR_REPO_URL>
+cd <YOUR_REPO_FOLDER>
 
-## Authors and acknowledgment
-Huge shoutout to Michael Nonte and Thomas Dang for developing the bulk of this code. Louis Dankovic for Python conversion. Russell Cohen Hoffing, Jonathan Touryan, Heather Roy, Thomas Rohaly, Leah Enders, Chloe Calhan-Flintoff and Osben Toulson for their contributions. 
+2. **Create a Virtual Environment (Strongly Recommended)**
+Linux / macOS
+python3 -m venv .venv_o3dml
+source .venv_o3dml/bin/activate
+Windows (PowerShell)
+python -m venv .venv_o3dml
+.\.venv_o3dml\Scripts\Activate.ps1
 
-## License
-Planning on open-sourcing this repository!
+Upgrade pip:
+python -m pip install --upgrade pip wheel setuptools
 
-License: Non-Commercial Software (DFARS 227.7203 & Clause 252.227‑7014)
+3. **Install Dependencies**
 
-## Project status
-Under development. STAIT 1.0 released 10/01/25
+If a requirements.txt is provided:
+pip install -r requirements.txt
+Otherwise install core dependencies:
+pip install numpy psutil trimesh opencv-python open3d
+
+4. **Install Compatible PyTorch (Important)**
+
+## Open3D-ML (Torch backend) requires a specific PyTorch version.
+
+**If you encounter:**
+Version mismatch: Open3D needs PyTorch X.Y.*, but version Z is installed
+Reinstall the required version:
+pip uninstall torch torchvision torchaudio -y
+pip install torch==2.2.2 torchvision==0.17.2 torchaudio==2.2.2
+Verify installation:
+
+python -c "import torch; import open3d.ml.torch as ml3d; print(torch.__version__)"
+
+If no error appears, your environment is correctly configured.
+
+---------------------------------------------------------------------------------------------------------------------------------
+
+## Project Structure
+        repo_root/
+        │
+        ├── CMU/
+        │   └── World/
+        │       └── Area_3_PLY/        # Input PLY world data
+        │
+        ├── models/
+        │   └── randlanet_s3dis_202201071330utc.pth
+        │
+        ├── output/                    # Generated trace and clustering outputs
+        │
+        ├── DBSCAN_clustering.py       # Full segmentation + clustering pipeline
+        ├── SemanticSegmentation_S3DIS.py
+        └── README.md
+
+---------------------------------------------------------------------------------------------------------------------------------
+
+## Pipeline Data Flow
+        Raw .ply Files
+                ↓
+        Unified Point Cloud (XYZ + RGB)
+                ↓
+        RandLA-Net Semantic Segmentation
+                ↓
+        Per-Point Labels + Confidence
+                ↓
+        Per-Class DBSCAN Clustering
+                ↓
+        Object-Level Instances
+                ↓
+        Bounding Boxes + Object Confidence
+
+----------------------------------------------------------------------------------------------------------------------------------
+
+# Data Format Details
+
+## Segmentation Input Format
+**Open3D-ML expects a dictionary structured as:**
+
+data = {
+    "point": (N, 3) float32,   # XYZ coordinates
+    "feat":  (N, 3) float32,   # RGB normalized to [0,1]
+    "label": (N,) int32        # Dummy labels (required in some builds)
+}
+
+Note: Even during inference, some Open3D-ML builds require the label field.
+Dummy labels are provided when necessary.
+
+## Segmentation Output
+
+**Typical inference returns:**
+
+result["predict_labels"]   # (N,) int32
+result["predict_probs"]    # (N, C) optional
+
+Per-point confidence is computed as:
+
+confidence = max softmax probability per point
+Unified Output Matrix
+
+**After segmentation, results are merged:**
+
+after_mat = np.concatenate(
+    [xyz, rgb255, pred[:, None], confidence[:, None]],
+    axis=1
+)
+
+Each row contains:
+
+x y z r g b pred_label confidence
+
+All matrices in this pipeline are NumPy arrays.
+
+DBSCAN Instance Extraction
+
+Clustering is performed per semantic class.
+
+For each class c:
+
+candidate_points = xyz[pred == c]
+
+DBSCAN is applied:
+
+labels = pcd.cluster_dbscan(
+    eps=DBSCAN_EPS,
+    min_points=DBSCAN_MIN_POINTS
+)
+
+Noise points are labeled -1.
+
+## Object-Level Extraction
+
+**For each detected cluster:**
+
+1️⃣ Axis-Aligned Bounding Box (AABB)
+
+min XYZ
+
+max XYZ
+
+2️⃣ Oriented Bounding Box (OBB)
+
+center
+
+extent
+
+rotation
+
+3️⃣ Object-Level Confidence
+
+If per-point confidence exists:
+
+object_confidence = mean(cluster_point_confidence)
+
+Otherwise, a fallback size-based heuristic is used.
+
+**Running the Full Pipeline**
+1️⃣ Verify Model Checkpoint
+ls models/randlanet_s3dis_202201071330utc.pth
+2️⃣ Run Segmentation + DBSCAN
+python DBSCAN_clustering.py
+3️⃣ Inspect Output
+output/DBSCAN_PIPELINE_TRACE.txt
+
+---------------------------------------------------------------------------------------------------------------------------------
+
+## The trace file contains:
+
+Raw input matrix
+
+Segmentation output matrix
+
+Class distribution statistics
+
+DBSCAN clustering results per class
+
+AABB and OBB parameters
+
+Object-level confidence estimates
+
+DBSCAN Configuration
+
+**Inside DBSCAN_clustering.py:**
+
+DBSCAN_EPS = 0.30
+DBSCAN_MIN_POINTS = 20
+MIN_CLUSTER_SIZE = 100
+Parameter Tuning
+
+## If all points become noise:
+
+Increase DBSCAN_EPS
+Lower DBSCAN_MIN_POINTS
+If too many small clusters appear:
+Increase MIN_CLUSTER_SIZE
+
+⚠ Always verify coordinate scaling:
+
+Data in meters → smaller eps
+Data in centimeters → larger eps
+Common Errors and Fixes
+Open3D-ML Version Mismatch
+
+Install the PyTorch version required by Open3D.
+
+KeyError: 'label'
+
+Some builds require labels during inference.
+
+**Add dummy labels:**
+
+data["label"] = np.zeros((N,), dtype=np.int32)
+DBSCAN Returns 0 Clusters
+
+This is usually a parameter scaling issue.
+
+**Adjust:**
+
+DBSCAN_EPS
+
+DBSCAN_MIN_POINTS
+
+MIN_CLUSTER_SIZE
+
+Verify coordinate units.

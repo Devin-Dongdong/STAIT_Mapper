@@ -118,6 +118,7 @@ def main():
 
     # print(f"\nDone! Merged scene: {merged_upc}")
     
+    
 
 
     print(f"\n{'='*60}")
@@ -143,7 +144,17 @@ def main():
             print(f"    {meta_key}: {value}")
     print(f"{'='*60}")
 
-    o3d.visualization.draw_plotly([upc.pcd for upc in world.unified_point_clouds.values()], point_sample_factor=0.005)
+    # o3d.visualization.draw_plotly([upc.pcd for upc in world.unified_point_clouds.values()], point_sample_factor=0.005)
+
+    # geoms = [upc.pcd.cpu() for upc in world.unified_point_clouds.values()]  # <-- key change
+    # if not geoms:
+    #     print("Nothing to visualize.")
+    # else:
+    #     geoms = [g.voxel_down_sample(0.02) for g in geoms]  # optional but recommended
+    #     o3d.visualization.draw(geoms)
+        
+    return world
 
 if __name__ == "__main__":
     main()
+
