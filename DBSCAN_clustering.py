@@ -3,30 +3,137 @@
 DBSCAN_clustering.py
 ===================
 
-Runs DBSCAN on the OUTPUT of UPC_to_RandLA_Net_points_labeling.py
+Runs DBSCAN clustering on the output of ``UPC_to_RandLA_Net_points_labeling.py`` and
+(optionally) returns grouped points per cluster in addition to writing a trace report.
 
-Input NPZ (default):
-  ./output/segmentation_output.npz
-  containing:
-    xyz (N,3) post-transform points
-    pred (N,) predicted class id
-    confidence (N,) per-point confidence
+Overview
+--------
+This script takes a semantically labeled point cloud (``xyz`` + ``pred`` + ``confidence``)
+and runs DBSCAN **per semantic class** to produce "instance-like" clusters.
 
-Key fix vs your crash:
-- Oriented bounding box (OBB) can FAIL for degenerate (planar/linear/tiny) clusters.
-- We now:
-  - always compute AABB (safe)
-  - try OBB; if Qhull/Open3D fails, we fall back and mark OBB_FAILED
-  - optionally skip OBB if cluster is too small or nearly lower-dimensional
+For each cluster, it computes:
+- AABB (axis-aligned bounding box) — always safe.
+- OBB (oriented bounding box) — attempted safely; may be skipped or fail without crashing.
+- Cluster confidence — mean of the per-point confidences in that cluster.
 
-Outputs:
-  ./output/DBSCAN_FROM_SEGMENTATION_TRACE.txt
+Inputs
+------
+Default NPZ input:
+    ./output/segmentation_output.npz
+
+Expected arrays (standard layout):
+    xyz : (N, 3) float32
+        Point coordinates (post-transform).
+    pred : (N,) int32
+        Predicted semantic class id per point (0..12).
+    confidence : (N,) float32
+        Per-point confidence.
+
+Compatibility layout:
+    after_mat : (N, >=8)
+        If present, the script reads:
+        - xyz  = after_mat[:, 0:3]
+        - pred = after_mat[:, 6]
+        - conf = after_mat[:, 7]
+
+Outputs
+-------
+1) Trace report (human readable):
+    ./output/DBSCAN_FROM_SEGMENTATION_TRACE.txt
+
+2) Optional in-memory return values (when importing and calling
+   ``main(return_clusters=True)``):
+    per_class_raw : Dict[int, List[Dict]]
+        All DBSCAN clusters, grouped by semantic class id.
+    per_class_kept : Dict[int, List[Dict]]
+        Only clusters with ``num_points >= MIN_CLUSTER_SIZE``.
+
+Cluster Dictionary Format
+-------------------------
+Each cluster is represented as a dictionary with (at minimum) these fields:
+
+    {
+      "class_id": int,
+      "class_name": str,
+      "cluster_id": int,
+      "num_points": int,
+      "confidence": float,
+      "confidence_source": str,
+      "aabb_min": [x, y, z],
+      "aabb_max": [x, y, z],
+      "obb_center": [x, y, z] or None,
+      "obb_extent": [dx, dy, dz] or None,
+      "obb_status": str,
+      "points": np.ndarray (C, 3),   # optional, see include_points
+      "indices": np.ndarray (C,),    # optional, see include_points
+    }
+
+Where Are the Grouped Points Stored?
+------------------------------------
+If ``include_points=True`` (default), each cluster dictionary stores grouped points in RAM:
+
+- ``cluster_dict["points"]`` is a NumPy array of shape (C, 3) containing the points in
+  that cluster.
+- ``cluster_dict["indices"]`` is a NumPy array of shape (C,) giving the indices of those
+  points *within the class-subset arrays* used for DBSCAN.
+
+Important: these grouped points are **not written to disk by default**.
+They exist only in memory and are available only if you keep the returned dictionaries
+(e.g., by calling ``main(return_clusters=True)`` from another Python script).
+
+Memory Layout of Returned Results
+---------------------------------
+After calling ``main(return_clusters=True)``, the returned structures look like:
+
+    per_class_raw
+     ├── 0  (ceiling)
+     │    ├── cluster_dict_0
+     │    ├── cluster_dict_1
+     │    └── ...
+     ├── 1  (floor)
+     │    └── ...
+     └── ...
+
+Each ``cluster_dict`` contains (when include_points=True):
+
+    cluster_dict
+     ├── class_id
+     ├── cluster_id
+     ├── num_points
+     ├── confidence
+     ├── aabb_min
+     ├── aabb_max
+     ├── obb_center
+     ├── obb_extent
+     ├── obb_status
+     ├── points   ← grouped points stored HERE (NumPy array)
+     └── indices
+
+What Exactly Is "points"?
+-------------------------
+Inside ``summarize_clusters()``, grouped points are created by:
+
+    idx = np.where(cluster_labels == cid)[0]
+    c_pts = pts[idx]
+
+Meaning:
+- ``pts`` is the class-specific point subset (only points where pred == class_id).
+- ``idx`` selects the points belonging to the current DBSCAN cluster (cluster id = cid).
+- ``c_pts`` (stored as ``cluster_dict["points"]``) is the grouped point array for that
+  cluster with shape (C, 3).
+
+Notes
+-----
+- Storing ``points`` for every cluster can increase RAM usage for large scenes.
+  If memory becomes a problem, set ``include_points=False`` and store only
+  ``indices`` or reconstruct clusters on demand from a per-point instance id array.
+
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List, Tuple, Optional, Any, Union
 
 import numpy as np
 import open3d as o3d
@@ -59,12 +166,31 @@ S3DIS_CLASSES_13 = [
 
 
 def write_section(f, title: str) -> None:
+    """Write a formatted section header into the trace report file."""
     f.write("\n" + "=" * 90 + "\n")
     f.write(title + "\n")
     f.write("=" * 90 + "\n")
 
 
 def dbscan_cluster_points(pts: np.ndarray, eps: float, min_points: int) -> np.ndarray:
+    """Run DBSCAN clustering on a set of 3D points using Open3D.
+
+    Parameters
+    ----------
+    pts : np.ndarray
+        Points of shape (M, 3).
+    eps : float
+        DBSCAN neighborhood radius.
+    min_points : int
+        Minimum neighbors required for a core point.
+
+    Returns
+    -------
+    np.ndarray
+        Labels of shape (M,), where values are:
+        - 0..K-1 for cluster ids
+        - -1 for noise
+    """
     pcd = o3d.geometry.PointCloud()
     pcd.points = o3d.utility.Vector3dVector(pts.astype(np.float64))
     labels = np.asarray(
@@ -75,13 +201,16 @@ def dbscan_cluster_points(pts: np.ndarray, eps: float, min_points: int) -> np.nd
 
 
 def safe_obb_for_cluster(pts: np.ndarray) -> Tuple[Optional[List[float]], Optional[List[float]], str]:
-    """
-    Returns (obb_center, obb_extent, status)
-      status:
-        - OK
-        - SKIP_TOO_FEW_POINTS
-        - SKIP_DEGENERATE_RANGE
-        - FAILED_EXCEPTION
+    """Compute an oriented bounding box (OBB) safely.
+
+    Returns
+    -------
+    (obb_center, obb_extent, status)
+        status is one of:
+        - "OK"
+        - "SKIP_TOO_FEW_POINTS"
+        - "SKIP_DEGENERATE_RANGE"
+        - "FAILED_EXCEPTION"
     """
     if pts.shape[0] < MIN_POINTS_FOR_OBB:
         return None, None, "SKIP_TOO_FEW_POINTS"
@@ -107,9 +236,37 @@ def summarize_clusters(
     cluster_labels: np.ndarray,
     class_id: int,
     min_cluster_size: int,
-) -> Tuple[List[Dict], List[Dict]]:
-    raw_clusters: List[Dict] = []
-    kept_clusters: List[Dict] = []
+    include_points: bool = True,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Summarize DBSCAN clusters into dictionaries and (optionally) include grouped points.
+
+    Parameters
+    ----------
+    pts : np.ndarray
+        Class-subset points, shape (M, 3).
+    conf : np.ndarray
+        Class-subset confidences, shape (M,).
+    cluster_labels : np.ndarray
+        DBSCAN labels for class-subset points, shape (M,).
+    class_id : int
+        Semantic class id.
+    min_cluster_size : int
+        Minimum cluster size for inclusion in kept_clusters.
+    include_points : bool, default True
+        If True, store grouped points and indices in each cluster dictionary.
+
+    Returns
+    -------
+    raw_clusters : List[Dict[str, Any]]
+        All clusters found (no size filtering). If include_points=True,
+        each cluster dict contains:
+          - "points": np.ndarray (C, 3) grouped points for that cluster
+          - "indices": np.ndarray (C,) indices within the class-subset arrays
+    kept_clusters : List[Dict[str, Any]]
+        Clusters where num_points >= min_cluster_size (same dict format as raw_clusters).
+    """
+    raw_clusters: List[Dict[str, Any]] = []
+    kept_clusters: List[Dict[str, Any]] = []
 
     if cluster_labels.size == 0 or cluster_labels.max() < 0:
         return raw_clusters, kept_clusters
@@ -139,7 +296,7 @@ def summarize_clusters(
         # OBB (safe / optional)
         obb_center, obb_extent, obb_status = safe_obb_for_cluster(c_pts)
 
-        d = {
+        d: Dict[str, Any] = {
             "class_id": int(class_id),
             "class_name": S3DIS_CLASSES_13[class_id] if 0 <= class_id < len(S3DIS_CLASSES_13) else "unknown",
             "cluster_id": int(cid),
@@ -152,6 +309,14 @@ def summarize_clusters(
             "obb_extent": obb_extent,
             "obb_status": obb_status,
         }
+
+        if include_points:
+            # Grouped points for this cluster stored IN MEMORY (RAM):
+            #   - d["points"]  : (C,3) NumPy array of the cluster's points
+            #   - d["indices"] : (C,)  indices within the class-subset pts/conf arrays
+            d["points"] = c_pts
+            d["indices"] = idx
+
         raw_clusters.append(d)
         if idx.size >= min_cluster_size:
             kept_clusters.append(d)
@@ -160,6 +325,7 @@ def summarize_clusters(
 
 
 def load_segmentation_npz(npz_path: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Load segmentation output from NPZ."""
     if not npz_path.exists():
         raise FileNotFoundError(
             f"Missing {npz_path}\n"
@@ -181,7 +347,29 @@ def load_segmentation_npz(npz_path: Path) -> Tuple[np.ndarray, np.ndarray, np.nd
     return xyz, pred, conf
 
 
-def main() -> None:
+def main(
+    return_clusters: bool = False,
+    include_points: bool = True,
+) -> Union[None, Tuple[Dict[int, List[Dict[str, Any]]], Dict[int, List[Dict[str, Any]]]]]:
+    """Run DBSCAN per class, write a trace report, and optionally return clusters.
+
+    Parameters
+    ----------
+    return_clusters : bool, default False
+        If True, return (per_class_raw, per_class_kept). These returned dicts
+        live in memory (RAM) and include grouped points per cluster when
+        include_points=True.
+    include_points : bool, default True
+        If True, each cluster dictionary includes:
+          - "points": np.ndarray (C,3) grouped points stored in RAM
+          - "indices": np.ndarray (C,) indices within class-subset arrays
+
+    Returns
+    -------
+    None or (per_class_raw, per_class_kept)
+        If return_clusters is False, returns None.
+        If True, returns two dicts mapping class_id -> list of cluster dictionaries.
+    """
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     xyz, pred, conf = load_segmentation_npz(NPZ_IN)
@@ -190,8 +378,8 @@ def main() -> None:
     uniq, cnt = np.unique(pred, return_counts=True)
     dist = {int(u): int(c) for u, c in zip(uniq, cnt)}
 
-    per_class_raw: Dict[int, List[Dict]] = {}
-    per_class_kept: Dict[int, List[Dict]] = {}
+    per_class_raw: Dict[int, List[Dict[str, Any]]] = {}
+    per_class_kept: Dict[int, List[Dict[str, Any]]] = {}
 
     # DBSCAN per class
     for class_id in range(NUM_CLASSES):
@@ -211,6 +399,7 @@ def main() -> None:
             cluster_labels=labels,
             class_id=class_id,
             min_cluster_size=MIN_CLUSTER_SIZE,
+            include_points=include_points,
         )
         per_class_raw[class_id] = raw_clusters
         per_class_kept[class_id] = kept_clusters
@@ -265,6 +454,11 @@ def main() -> None:
     print("✅ Done. Wrote trace to:")
     print(f"  {OUT_FILE}")
 
+    if return_clusters:
+        return per_class_raw, per_class_kept
+    return None
+
 
 if __name__ == "__main__":
-    main()
+    # Default behavior: run and write report (no return values used).
+    main(return_clusters=False, include_points=True)
