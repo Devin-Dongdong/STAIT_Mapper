@@ -12,25 +12,30 @@ Overview
 This script takes a semantically labeled point cloud (``xyz`` + ``pred`` + ``confidence``)
 and performs scalable instance clustering on **very large scenes** (millions of points).
 
-The algorithm pipeline is:
+Why tiling is needed (density-awareness)
+----------------------------------------
+Even within the same semantic class (e.g., chair), point density can vary greatly due to:
+- scan distance / sensor baseline
+- occlusion
+- viewing angle / surface reflectivity
+- SLAM map quality across regions
 
+Tiling preserves **local spatial density**, so voxel size and eps can be tuned locally.
+
+Algorithm pipeline
+------------------
 1. Load labeled point cloud data
 2. Automatically detect coordinate units (m / cm / mm)
 3. Optionally remove floor using **RANSAC**
 4. Tile the scene spatially to allow clustering of massive datasets
-5. Automatically estimate optimal:
-   - voxel size
-   - DBSCAN eps
-6. Run DBSCAN on voxel centroids per semantic class
-7. Upsample cluster labels back to all raw points
-8. Export cluster information using the **same structure as DBSCAN_clustering.py**
-
-This makes the output directly compatible with downstream systems such as:
-
-- STAIT Mapper pipelines
-- spatial reasoning modules
-- object tracking systems
-- 3D scene graph generation
+5. Automatically estimate optimal (per tile + class-group):
+   - voxel size (from median NN spacing)
+   - DBSCAN eps (from k-distance percentile)
+6. Run clustering per semantic class:
+   - If class points are small enough: **DIRECT DBSCAN on raw points** (no voxel downsample)
+   - Otherwise: DBSCAN on voxel centroids (downsample) + propagate labels back (upsample)
+7. Assign instance IDs only to the tile "core" to avoid conflicts between overlapping tiles
+8. Export cluster dictionaries in the **same format as DBSCAN_clustering.py**
 
 Inputs
 ------
@@ -52,55 +57,38 @@ If ``xyz_full`` is not included in NPZ, xyz will be loaded from UnifiedPointClou
 
 Outputs
 -------
-
 1) Human readable tuning report:
-
     ./output/tile_voxel_dbscan_report.txt
 
 2) Instance labeling result:
-
     ./output/tile_instance_output.npz
-
     Contains:
-
         instance_id_full : (N,)
         tile_records
         metadata
 
 3) Cluster structure export (optional):
-
     ./output/INSTANCE_CLUSTERS_TRACE.txt
-
     ./output/instance_clusters_struct.npz
-
 
 Returned Data Structures
 ------------------------
-
 When calling:
-
     main(return_clusters=True)
 
 the function returns:
-
     per_class_raw
     per_class_kept
 
-
 per_class_raw : Dict[int, List[Dict]]
-
-Contains **all DBSCAN clusters** grouped by semantic class.
+    Contains **all DBSCAN clusters** grouped by semantic class.
 
 per_class_kept : Dict[int, List[Dict]]
-
-Contains only clusters that satisfy:
-
-    num_points >= MIN_CLUSTER_SIZE
-
+    Contains only clusters that satisfy:
+        num_points >= MIN_CLUSTER_SIZE
 
 Cluster Dictionary Format
 -------------------------
-
 Each cluster is represented by a dictionary:
 
     {
@@ -119,42 +107,22 @@ Each cluster is represented by a dictionary:
       "indices": np.ndarray (C,)     # optional
     }
 
-
 Where Are the Grouped Points Stored?
 ------------------------------------
+If ``include_points=True`` (default is False unless you pass --include_points),
+each cluster dictionary stores grouped points in RAM:
 
-If ``include_points=True`` (default), each cluster dictionary stores grouped
-points in RAM:
-
-    cluster_dict["points"]
-
-This is a NumPy array:
-
-    shape = (C, 3)
-
-where C is the number of points in that cluster.
-
-
-cluster_dict["indices"]
-
-Contains the **indices of the points in the original scene arrays**:
-
-    xyz_full
-    pred_full
-    conf_full
-
+    cluster_dict["points"]   shape=(C,3)
+    cluster_dict["indices"]  full-scene indices into xyz_full/pred_full/conf_full
 
 Important:
-
-These grouped points are **NOT written to disk automatically**.
-They only exist in memory if you capture the returned dictionaries.
-
+These grouped points are NOT written to disk automatically (unless you store them in NPZ).
+They exist in memory if you capture returned dictionaries, and optionally are saved in
+instance_clusters_struct.npz.
 
 Memory Layout of Returned Results
 ---------------------------------
-
 After calling:
-
     main(return_clusters=True)
 
 the returned structure looks like:
@@ -170,8 +138,7 @@ the returned structure looks like:
      │    └── ...
      └── ...
 
-
-Each ``cluster_dict`` contains:
+Each cluster_dict contains (when include_points=True):
 
     cluster_dict
      ├── class_id
@@ -188,71 +155,44 @@ Each ``cluster_dict`` contains:
      ├── points   ← grouped points stored HERE (NumPy array)
      └── indices
 
-
 What Exactly Is "points"?
 -------------------------
-
-Inside ``summarize_clusters_from_instance_ids()``, grouped points are created by:
+Inside ``export_instance_clusters_structures()``, grouped points are created by:
 
     idx = np.where(instance_id_full == cid)[0]
     c_pts = xyz_full[idx]
 
 Meaning:
-
-- ``instance_id_full`` is the per-point instance labeling output
-- ``cid`` is the current cluster id
-- ``idx`` selects the indices of all points belonging to that cluster
-- ``c_pts`` becomes the grouped point array
-
+- instance_id_full is the per-point instance labeling output
+- cid is the current cluster id
+- idx selects the indices of all points belonging to that cluster
+- c_pts becomes the grouped point array
 
 So:
-
     cluster_dict["points"]
-
 contains all points belonging to that object cluster.
-
 
 Memory Usage Considerations
 ---------------------------
-
 Storing full point arrays for each cluster can use large amounts of RAM.
-
 If memory becomes an issue:
-
-    include_points=False
-
-and store only:
-
-    indices
+    use --include_indices (recommended)
+    avoid --include_points
 
 Clusters can always be reconstructed later using:
-
     xyz_full[indices]
-
-
-Example Reconstruction
----------------------
-
-Example recovering points later:
-
-    pts = xyz_full[cluster_dict["indices"]]
-
 
 Notes
 -----
-
-This clustering pipeline is designed for **massive point clouds**
-(10M+ points) produced by:
-
+This pipeline is designed for massive point clouds (10M+ points):
 - LiDAR scans
 - photogrammetry reconstructions
 - XR spatial mapping
 - multi-sensor fused datasets
 
-The tiling + voxel + DBSCAN pipeline ensures:
-
+The tiling + (direct OR voxel) + DBSCAN pipeline ensures:
 - scalable clustering
-- consistent density estimation
+- density-aware tuning
 - spatially stable instance detection.
 
 """
@@ -317,35 +257,14 @@ DEFAULT_GROUP_B = [3, 7, 9, 10, 12]  # beam, table, sofa, bookcase, clutter
 # Small helpers
 # ----------------------
 def write_section(f, title: str) -> None:
-    """
-    Write a big header section to a text report.
-
-    Parameters
-    ----------
-    f : file handle
-        Open file handle with write() method.
-    title : str
-        Section title printed between divider lines.
-    """
+    """Write a big header section to a text report."""
     f.write("\n" + "=" * 100 + "\n")
     f.write(title + "\n")
     f.write("=" * 100 + "\n")
 
 
 def fmt3(v: np.ndarray) -> str:
-    """
-    Format a length-3 vector as a compact string.
-
-    Parameters
-    ----------
-    v : np.ndarray
-        Array with at least 3 elements.
-
-    Returns
-    -------
-    str
-        Formatted string "[x, y, z]" with 3 decimals.
-    """
+    """Format a length-3 vector as a compact string."""
     return f"[{v[0]:.3f}, {v[1]:.3f}, {v[2]:.3f}]"
 
 
@@ -374,23 +293,7 @@ def normalize(v: np.ndarray) -> np.ndarray:
 
 
 def scene_bbox_stats(xyz: np.ndarray) -> Dict[str, Any]:
-    """
-    Compute axis-aligned bounding box stats and diagonal length.
-
-    Parameters
-    ----------
-    xyz : np.ndarray, shape (N,3)
-
-    Returns
-    -------
-    dict
-        {
-          "min": (3,),
-          "max": (3,),
-          "span": (3,),
-          "diag": float
-        }
-    """
+    """Compute axis-aligned bounding box stats and diagonal length."""
     mins = xyz.min(axis=0)
     maxs = xyz.max(axis=0)
     span = maxs - mins
@@ -438,8 +341,7 @@ def load_pred_conf_and_xyz(npz_path: Path, upc_root: Path) -> Tuple[np.ndarray, 
 
     Priority:
     1) If NPZ contains xyz_full, use it.
-    2) Otherwise, load xyz from UnifiedPointCloud_core by calling upc_main.main()
-       and reading world.get_point_cloud("point_cloud").pcd.points.
+    2) Otherwise, load xyz from UnifiedPointCloud_core.
 
     NPZ must contain:
       - pred_full (N,)
@@ -447,11 +349,10 @@ def load_pred_conf_and_xyz(npz_path: Path, upc_root: Path) -> Tuple[np.ndarray, 
 
     Returns
     -------
-    xyz : np.ndarray, shape (N,3)
-    pred : np.ndarray, shape (N,)
-    conf : np.ndarray, shape (N,)
-    xyz_source : str
-        "npz" if xyz_full found, otherwise "upc".
+    xyz : (N,3)
+    pred : (N,)
+    conf : (N,)
+    xyz_source : "npz" or "upc"
     """
     if not npz_path.exists():
         raise FileNotFoundError(f"NPZ not found: {npz_path}")
@@ -475,7 +376,6 @@ def load_pred_conf_and_xyz(npz_path: Path, upc_root: Path) -> Tuple[np.ndarray, 
             conf = conf[:n]
         return xyz, pred, conf, "npz"
 
-    # Load xyz from UPC
     sys.path.insert(0, str(upc_root))
     import main as upc_main  # type: ignore
 
@@ -503,19 +403,13 @@ def ransac_remove_floor(
     up_axis: np.ndarray,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, float]]:
     """
-    Remove a dominant plane using RANSAC.
-
-    Intended use: remove floor points before instance clustering.
+    Remove a dominant plane using RANSAC (intended for floor removal).
 
     Returns
     -------
-    xyz_no_floor : np.ndarray
-        Points with plane inliers removed.
-    keep_mask : np.ndarray, shape (N,)
-        Boolean mask of points kept (True) vs removed (False).
-    info : dict
-        Plane params + quality metrics:
-          plane_a,b,c,d, num_inliers, inlier_ratio, dot_up
+    xyz_no_floor : points with plane inliers removed
+    keep_mask : boolean mask of kept points
+    info : plane params + quality metrics
     """
     pcd = o3d.geometry.PointCloud()
     pcd.points = o3d.utility.Vector3dVector(xyz_m.astype(np.float64, copy=False))
@@ -549,10 +443,7 @@ def ransac_remove_floor(
 # Voxelization + DBSCAN
 # ----------------------
 def voxel_keys(xyz_m: np.ndarray, voxel_m: float) -> np.ndarray:
-    """
-    Compute integer voxel coordinates per point and pack into a structured dtype.
-    This allows fast grouping by voxel via sorting + np.unique.
-    """
+    """Compute integer voxel coordinates per point and pack into a structured dtype."""
     q = np.floor(xyz_m / float(voxel_m)).astype(np.int64)
     dt = np.dtype([("x", np.int64), ("y", np.int64), ("z", np.int64)])
     return q.view(dt).reshape(-1)
@@ -565,11 +456,8 @@ def voxelize_centroids(xyz_m: np.ndarray, voxel_m: float) -> Tuple[np.ndarray, n
     Returns
     -------
     centroids : (M,3)
-        Centroid of each occupied voxel.
-    inv : (N,)
-        Mapping each point -> its centroid index (0..M-1).
+    inv : (N,) mapping point -> centroid index
     counts : (M,)
-        Number of points in each voxel.
     """
     keys = voxel_keys(xyz_m, voxel_m)
     order = np.argsort(keys, kind="mergesort")
@@ -620,24 +508,11 @@ def sample_indices(n: int, k: int, seed: int) -> np.ndarray:
 def knn_kth_dist_open3d(pts: np.ndarray, k: int, max_query: int, seed: int) -> np.ndarray:
     """
     Estimate distances to the k-th nearest neighbor for a random subset of points.
-
-    Note: Open3D KDTreeFlann includes the query point as the nearest neighbor,
-    so we query k+1 and use the last returned distance.
-
-    Parameters
-    ----------
-    pts : (N,3)
-    k : int
-        kth neighbor (1 => 1-NN, min_points => k-distance for DBSCAN eps estimation)
-    max_query : int
-        Maximum number of query points to compute distances for.
-    seed : int
-        RNG seed for query selection.
+    Open3D KDTreeFlann includes the query point as the nearest neighbor, so query k+1.
 
     Returns
     -------
-    kth : (Q,)
-        Distances to k-th nearest neighbor for Q query points.
+    kth : distances to k-th neighbor for the sampled query points
     """
     pts = pts.astype(np.float64, copy=False)
     n = pts.shape[0]
@@ -666,12 +541,8 @@ def knn_kth_dist_open3d(pts: np.ndarray, k: int, max_query: int, seed: int) -> n
 
 def estimate_voxel_size_m(xyz_m: np.ndarray, *, seed: int, bounds: Tuple[float, float], max_query: int) -> float:
     """
-    Estimate voxel size based on local point spacing.
-
-    Uses:
-      voxel ≈ 2 * median(1-NN distance)
-
-    Clamps to bounds.
+    Estimate voxel size from point spacing:
+      voxel ≈ 2 * median(1-NN distance), clamped to bounds
     """
     nn = knn_kth_dist_open3d(xyz_m, k=1, max_query=max_query, seed=seed)
     if nn.size == 0:
@@ -679,10 +550,31 @@ def estimate_voxel_size_m(xyz_m: np.ndarray, *, seed: int, bounds: Tuple[float, 
         v = max(bounds[0], min(bounds[1], 0.01 * max(1.0, diag)))
         return float(v)
 
-    median_nn = float(np.median(nn))
-    voxel = 2.0 * median_nn
+    voxel = 2.0 * float(np.median(nn))
     voxel = max(bounds[0], min(bounds[1], voxel))
     return float(voxel)
+
+
+def estimate_eps_m_from_points(
+    pts: np.ndarray,
+    *,
+    min_points: int,
+    seed: int,
+    percentile: float,
+    bounds: Tuple[float, float],
+    max_query: int,
+) -> float:
+    """
+    Generic eps estimator from k-distance distribution:
+      eps ≈ percentile(d_k), k=min_points, clamped to bounds
+    """
+    dk = knn_kth_dist_open3d(pts, k=min_points, max_query=max_query, seed=seed)
+    if dk.size == 0:
+        return float(max(bounds[0], min(bounds[1], 0.15)))
+
+    eps = float(np.percentile(dk, percentile))
+    eps = max(bounds[0], min(bounds[1], eps))
+    return float(eps)
 
 
 def estimate_eps_m_from_centroids(
@@ -694,31 +586,19 @@ def estimate_eps_m_from_centroids(
     bounds: Tuple[float, float],
     max_query: int,
 ) -> float:
-    """
-    Estimate DBSCAN eps based on k-distance distribution.
-
-    Uses:
-      eps ≈ percentile(d_k)  where k = min_points
-
-    Clamps to bounds.
-    """
-    dk = knn_kth_dist_open3d(centroids, k=min_points, max_query=max_query, seed=seed)
-    if dk.size == 0:
-        return float(max(bounds[0], min(bounds[1], 0.15)))
-
-    eps = float(np.percentile(dk, percentile))
-    eps = max(bounds[0], min(bounds[1], eps))
-    return float(eps)
+    """Estimate eps from centroid k-distance distribution (wrapper)."""
+    return estimate_eps_m_from_points(
+        centroids,
+        min_points=min_points,
+        seed=seed,
+        percentile=percentile,
+        bounds=bounds,
+        max_query=max_query,
+    )
 
 
 def build_factor_sweep(center: float, factors: List[float], bounds: Tuple[float, float]) -> List[float]:
-    """
-    Build a small list of candidate values around a center using multiplicative factors,
-    then clamp to bounds and deduplicate.
-
-    Example:
-      center=0.10, factors=[0.7,1.0,1.3] -> [0.07, 0.10, 0.13]
-    """
+    """Build a list of candidate values around a center using multiplicative factors."""
     vals: List[float] = []
     for f in factors:
         v = center * float(f)
@@ -748,17 +628,9 @@ def evaluate_tile_group(
     voxel_collapse_warn_voxels: int = 200,
 ) -> Dict[str, Any]:
     """
-    Evaluate one (voxel, eps, min_points, conf_min, min_cluster_size_raw) on a tile for a class group.
+    Evaluate one parameter set on a tile for a class group.
 
-    Implementation details:
-    - For speed, we subsample points per class (up to max_points_per_class_eval).
-    - We voxelize that sample and run DBSCAN on voxel centroids.
-    - We compute heuristic scores:
-        * number of kept clusters
-        * noise rate near a target value
-        * penalties for "giant clusters" and "too many clusters"
-        * penalty if voxelization collapses too much
-        * penalty if no clusters were found
+    Uses voxelized centroids for evaluation (fast) and scores via heuristics.
     """
     t0 = time.perf_counter()
 
@@ -797,17 +669,13 @@ def evaluate_tile_group(
             collapse_flags += 1
 
         if M < min_points:
-            per_class_summary[cid] = {
-                "raw_points": n_raw, "sample_points": take, "voxels": M, "status": "SKIP_TOO_FEW_VOXELS"
-            }
+            per_class_summary[cid] = {"raw_points": n_raw, "sample_points": take, "voxels": M, "status": "SKIP_TOO_FEW_VOXELS"}
             continue
 
         labels_c = dbscan_labels(centroids, eps=eps_m, min_points=min_points)
         if labels_c.size == 0 or labels_c.max() < 0:
             total_raw_noise += take
-            per_class_summary[cid] = {
-                "raw_points": n_raw, "sample_points": take, "voxels": M, "clusters": 0, "kept": 0, "noise_rate": 1.0
-            }
+            per_class_summary[cid] = {"raw_points": n_raw, "sample_points": take, "voxels": M, "clusters": 0, "kept": 0, "noise_rate": 1.0}
             continue
 
         n_clusters = int(labels_c.max() + 1)
@@ -934,11 +802,10 @@ def choose_best_params_for_tile_group(
 ) -> Dict[str, Any]:
     """
     Per tile + class-group parameter selection:
-
-    (1) Estimate voxel0 from median NN spacing (tile-local)
+    (1) Estimate voxel0 from median NN spacing
     (2) Estimate eps0 from k-distance on voxel centroids
     (3) Sweep a small refinement grid around (voxel0, eps0)
-    (4) Optionally re-estimate and retry once if the "best" looks bad
+    (4) Optionally re-estimate and retry once if "best" looks bad
     """
     mask_group = np.zeros(pred_tile.shape[0], dtype=bool)
     for cid in class_ids:
@@ -1086,12 +953,7 @@ def iter_tiles_xy(
     bbox_max: np.ndarray,
     tile_size_m: float,
 ) -> List[Tuple[int, int, float, float, float, float]]:
-    """
-    Generate core XY tiles covering the bounding box.
-
-    Returns list of tiles:
-      (ix, iy, x0, x1, y0, y1) for CORE bounds.
-    """
+    """Generate core XY tiles covering the bounding box."""
     x_min, y_min = float(bbox_min[0]), float(bbox_min[1])
     x_max, y_max = float(bbox_max[0]), float(bbox_max[1])
 
@@ -1110,9 +972,7 @@ def iter_tiles_xy(
 
 
 def bounds_mask_xy(xyz: np.ndarray, x0: float, x1: float, y0: float, y1: float) -> np.ndarray:
-    """
-    Boolean mask selecting points inside [x0,x1) and [y0,y1) (XY only).
-    """
+    """Boolean mask selecting points inside [x0,x1) and [y0,y1) (XY only)."""
     x = xyz[:, 0]
     y = xyz[:, 1]
     return (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
@@ -1135,6 +995,13 @@ def apply_tile_group_clustering(
     conf_min: float,
     global_instance_id: np.ndarray,
     next_cluster_id: int,
+    # ---- NEW: direct DBSCAN controls
+    direct_dbscan_max: int,
+    direct_eps_from_raw: bool,
+    direct_eps_percentile: float,
+    direct_eps_bounds: Tuple[float, float],
+    knn_max_query: int,
+    seed: int,
 ) -> Tuple[int, Dict[str, Any]]:
     """
     Apply DBSCAN per class for one tile-group and assign global instance IDs.
@@ -1143,19 +1010,9 @@ def apply_tile_group_clustering(
       - DBSCAN is computed using points in EXPANDED tile bounds (for boundary stability),
       - but assignments are written only to CORE tile bounds (conflict-free across tiles).
 
-    Steps per semantic class:
-      1) select expanded points for this class (and conf>=conf_min)
-      2) voxelize -> centroids
-      3) DBSCAN on centroids
-      4) upsample centroid labels back to expanded points using inv mapping
-      5) assign global instance IDs only for core points
-
-    Returns
-    -------
-    next_cluster_id : int
-        Updated next available cluster id.
-    stats : dict
-        Per-class assignment stats and counts.
+    Two modes per class:
+      A) DIRECT mode (no downsample) if n_raw <= direct_dbscan_max
+      B) VOXEL mode (downsample+upsample) if n_raw > direct_dbscan_max
     """
     stats: Dict[str, Any] = {"per_class": {}, "assigned_points": 0, "new_clusters": 0}
 
@@ -1165,26 +1022,80 @@ def apply_tile_group_clustering(
             m = m & (conf >= conf_min)
 
         idx = np.flatnonzero(m).astype(np.int64)
-        if idx.size < max(50, min_points * 3):
-            stats["per_class"][cid] = {"status": "SKIP_TOO_FEW", "raw_points": int(idx.size)}
+        n_raw = int(idx.size)
+        if n_raw < max(50, min_points * 3):
+            stats["per_class"][cid] = {"status": "SKIP_TOO_FEW", "raw_points": n_raw}
             continue
 
         pts = xyz_m[idx].astype(np.float32, copy=False)
-        centroids, inv, _counts = voxelize_centroids(pts, voxel_m=voxel_m)
-        if centroids.shape[0] < min_points:
-            stats["per_class"][cid] = {"status": "SKIP_TOO_FEW_VOXELS", "raw_points": int(idx.size), "voxels": int(centroids.shape[0])}
+
+        # -------- DIRECT DBSCAN path (no voxelization) --------
+        if n_raw <= int(direct_dbscan_max):
+            if direct_eps_from_raw:
+                eps_use = estimate_eps_m_from_points(
+                    pts,
+                    min_points=int(min_points),
+                    seed=int(seed + cid * 1337),
+                    percentile=float(direct_eps_percentile),
+                    bounds=direct_eps_bounds,
+                    max_query=min(int(knn_max_query), pts.shape[0]),
+                )
+            else:
+                eps_use = float(eps_m)
+
+            labels_raw = dbscan_labels(pts, eps=float(eps_use), min_points=int(min_points))
+            if labels_raw.size == 0 or labels_raw.max() < 0:
+                stats["per_class"][cid] = {"status": "ALL_NOISE", "mode": "DIRECT", "raw_points_expanded": n_raw, "eps_used": float(eps_use)}
+                continue
+
+            n_clusters = int(labels_raw.max() + 1)
+            stats["new_clusters"] += n_clusters
+
+            core_idx_mask = tile_core_mask[idx]
+            idx_core = idx[core_idx_mask]
+            lbl_core = labels_raw[core_idx_mask]
+
+            ok = (lbl_core >= 0)
+            assigned = int(np.sum(ok))
+            stats["assigned_points"] += assigned
+
+            if assigned > 0:
+                global_instance_id[idx_core[ok]] = (next_cluster_id + lbl_core[ok]).astype(np.int64, copy=False)
+
+            next_cluster_id += n_clusters
+
+            stats["per_class"][cid] = {
+                "status": "OK",
+                "mode": "DIRECT",
+                "raw_points_expanded": n_raw,
+                "clusters": n_clusters,
+                "assigned_core_points": assigned,
+                "noise_core_points": int(np.sum(~ok)),
+                "eps_used": float(eps_use),
+            }
             continue
 
-        labels_c = dbscan_labels(centroids, eps=eps_m, min_points=min_points)
+        # -------- VOXEL path (downsample+upsample) --------
+        centroids, inv, _counts = voxelize_centroids(pts, voxel_m=float(voxel_m))
+        if centroids.shape[0] < min_points:
+            stats["per_class"][cid] = {
+                "status": "SKIP_TOO_FEW_VOXELS",
+                "mode": "VOXEL",
+                "raw_points_expanded": n_raw,
+                "voxels": int(centroids.shape[0]),
+            }
+            continue
+
+        labels_c = dbscan_labels(centroids, eps=float(eps_m), min_points=int(min_points))
         if labels_c.size == 0 or labels_c.max() < 0:
-            stats["per_class"][cid] = {"status": "ALL_NOISE", "raw_points": int(idx.size), "voxels": int(centroids.shape[0])}
+            stats["per_class"][cid] = {"status": "ALL_NOISE", "mode": "VOXEL", "raw_points_expanded": n_raw, "voxels": int(centroids.shape[0])}
             continue
 
         n_clusters = int(labels_c.max() + 1)
         stats["new_clusters"] += n_clusters
 
         labels_raw = labels_c[inv]  # expanded raw labels
-        core_idx_mask = tile_core_mask[idx]  # select core points among expanded idx
+        core_idx_mask = tile_core_mask[idx]
         idx_core = idx[core_idx_mask]
         lbl_core = labels_raw[core_idx_mask]
 
@@ -1199,11 +1110,14 @@ def apply_tile_group_clustering(
 
         stats["per_class"][cid] = {
             "status": "OK",
-            "raw_points_expanded": int(idx.size),
+            "mode": "VOXEL",
+            "raw_points_expanded": n_raw,
             "voxels": int(centroids.shape[0]),
             "clusters": n_clusters,
             "assigned_core_points": assigned,
             "noise_core_points": int(np.sum(~ok)),
+            "voxel_m": float(voxel_m),
+            "eps_m": float(eps_m),
         }
 
     return next_cluster_id, stats
@@ -1213,13 +1127,7 @@ def apply_tile_group_clustering(
 # Export DBSCAN_clustering.py-style data structures
 # ----------------------
 def safe_obb_from_points(pts: np.ndarray) -> Tuple[Optional[List[float]], Optional[List[float]], str]:
-    """
-    Try to compute an oriented bounding box (OBB) from points.
-    If it fails (degenerate geometry, numerical issues), return None fields.
-
-    Returns:
-      (center, extent, status)
-    """
+    """Compute OBB safely (may fail on degenerate geometry)."""
     try:
         if pts.shape[0] < 10:
             return None, None, "OBB_SKIP_TOO_FEW_POINTS"
@@ -1244,15 +1152,12 @@ def build_cluster_dict(
     include_points: bool,
     include_indices: bool,
 ) -> Dict[str, Any]:
-    """
-    Build a single cluster dictionary matching DBSCAN_clustering.py format.
-    """
+    """Build a single cluster dict matching DBSCAN_clustering.py format."""
     pts = xyz_full[indices_full]
     mins = pts.min(axis=0)
     maxs = pts.max(axis=0)
 
     conf_mean = float(np.mean(conf_full[indices_full])) if indices_full.size > 0 else 0.0
-
     obb_center, obb_extent, obb_status = safe_obb_from_points(pts)
 
     d: Dict[str, Any] = {
@@ -1271,10 +1176,8 @@ def build_cluster_dict(
 
     if include_indices:
         d["indices"] = indices_full.astype(np.int64, copy=False)
-
     if include_points:
         d["points"] = pts.astype(np.float32, copy=False)
-
     return d
 
 
@@ -1293,29 +1196,16 @@ def export_instance_clusters_structures(
     meta: Dict[str, Any],
 ) -> Tuple[Dict[int, List[Dict[str, Any]]], Dict[int, List[Dict[str, Any]]]]:
     """
-    Export DBSCAN_clustering.py-style:
+    Export DBSCAN_clustering.py-style structures:
       per_class_raw  : Dict[class_id] -> List[cluster_dict] for ALL clusters
       per_class_kept : Dict[class_id] -> List[cluster_dict] for clusters with num_points >= min_cluster_size
-
-    This groups points by:
-      - semantic class (pred_full)
-      - global instance id (instance_id_full)
-
-    Important:
-      instance_id_full is global unique across tiles, so cluster_id is unique.
-
-    Writes:
-      - a human-readable trace with one cluster per line
-      - an NPZ storing per_class_raw/per_class_kept + meta (object arrays)
     """
     per_class_raw: Dict[int, List[Dict[str, Any]]] = {cid: [] for cid in range(NUM_CLASSES)}
     per_class_kept: Dict[int, List[Dict[str, Any]]] = {cid: [] for cid in range(NUM_CLASSES)}
 
-    # Only consider points with a valid instance id
     valid = (instance_id_full >= 0)
     idx_valid = np.flatnonzero(valid).astype(np.int64)
     if idx_valid.size == 0:
-        # still write empty outputs
         with open(out_trace, "w", encoding="utf-8") as f:
             f.write("INSTANCE CLUSTERS TRACE\n")
             f.write("No valid instance IDs found (instance_id_full all -1).\n")
@@ -1327,12 +1217,9 @@ def export_instance_clusters_structures(
         )
         return per_class_raw, per_class_kept
 
-    # Group by (class_id, instance_id)
-    # We do it efficiently by sorting by a combined key.
     cls = pred_full[idx_valid].astype(np.int64, copy=False)
     inst = instance_id_full[idx_valid].astype(np.int64, copy=False)
 
-    # combined key: class_id * big + inst_id
     big = int(inst.max() + 1) if inst.size else 1
     combo = cls * big + inst
 
@@ -1342,11 +1229,9 @@ def export_instance_clusters_structures(
     inst_sorted = inst[order]
     combo_sorted = combo[order]
 
-    # find group boundaries
     uniq, first = np.unique(combo_sorted, return_index=True)
     ends = np.concatenate([first[1:], np.array([combo_sorted.shape[0]], dtype=first.dtype)])
 
-    # write trace while building dictionaries
     with open(out_trace, "w", encoding="utf-8") as f:
         f.write("INSTANCE CLUSTERS TRACE\n")
         f.write("=" * 92 + "\n")
@@ -1361,9 +1246,8 @@ def export_instance_clusters_structures(
                 continue
 
             cluster_id = int(inst_sorted[a])
-            indices_full = idx_sorted[a:b]  # FULL-scene indices for this (class,cluster)
+            indices_full = idx_sorted[a:b]
 
-            # Build cluster dict
             cdict = build_cluster_dict(
                 class_id=cid,
                 class_name=S3DIS_CLASSES_13[cid] if 0 <= cid < len(S3DIS_CLASSES_13) else str(cid),
@@ -1379,7 +1263,6 @@ def export_instance_clusters_structures(
             if cdict["num_points"] >= min_cluster_size:
                 per_class_kept[cid].append(cdict)
 
-            # trace line
             f.write(
                 f"class={cid:02d}({cdict['class_name']:<8}) "
                 f"cluster_id={cluster_id:6d} "
@@ -1390,7 +1273,6 @@ def export_instance_clusters_structures(
                 f"obb={cdict['obb_status']}\n"
             )
 
-    # Save NPZ
     np.savez_compressed(
         out_npz,
         per_class_raw=np.array([per_class_raw], dtype=object),
@@ -1408,7 +1290,6 @@ def main(return_clusters: bool = False) -> Any:
     """
     Run the full pipeline. If return_clusters=True, returns:
       (instance_id_full, per_class_raw, per_class_kept)
-
     Otherwise returns only instance_id_full.
     """
     ap = argparse.ArgumentParser()
@@ -1463,6 +1344,31 @@ def main(return_clusters: bool = False) -> Any:
     ap.add_argument("--knn_max_query", type=int, default=40_000, help="Max KNN queries for estimation.")
     ap.add_argument("--retune_on_bad", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
+
+    # ---- NEW: DIRECT DBSCAN controls
+    ap.add_argument(
+        "--direct_dbscan_max",
+        type=int,
+        default=150_000,
+        help="If class points in expanded tile <= this, run DIRECT DBSCAN on raw points (no voxel downsample).",
+    )
+    ap.add_argument(
+        "--direct_eps_from_raw",
+        action="store_true",
+        help="If set, estimate eps from raw points k-distance when using DIRECT mode (recommended).",
+    )
+    ap.add_argument(
+        "--direct_eps_percentile",
+        type=float,
+        default=90.0,
+        help="Percentile for eps estimation in DIRECT mode (if --direct_eps_from_raw).",
+    )
+    ap.add_argument(
+        "--direct_eps_bounds_m",
+        type=str,
+        default="0.02,0.80",
+        help="Bounds for DIRECT eps estimation (meters).",
+    )
 
     # Export DBSCAN_clustering.py-style structures
     ap.add_argument("--export_clusters", action="store_true", help="Export per_class_raw/per_class_kept cluster dicts.")
@@ -1552,6 +1458,7 @@ def main(return_clusters: bool = False) -> Any:
 
     voxel_bounds = parse_pair(args.voxel_bounds_m)
     eps_bounds = parse_pair(args.eps_bounds_m)
+    direct_eps_bounds = parse_pair(args.direct_eps_bounds_m)
 
     # ---- instance output (full-res)
     instance_id_full = np.full((xyz_m.shape[0],), -1, dtype=np.int64)
@@ -1592,8 +1499,13 @@ def main(return_clusters: bool = False) -> Any:
             "groups": {},
         }
 
-        def run_group(name: str, class_ids: List[int],
-                      mp_list: List[int], conf_list: List[float], mcs_list: List[int]) -> Optional[Dict[str, Any]]:
+        def run_group(
+            name: str,
+            class_ids: List[int],
+            mp_list: List[int],
+            conf_list: List[float],
+            mcs_list: List[int],
+        ) -> Optional[Dict[str, Any]]:
             if len(class_ids) == 0:
                 return None
 
@@ -1639,6 +1551,7 @@ def main(return_clusters: bool = False) -> Any:
             if not isinstance(class_ids, list) or len(class_ids) == 0:
                 continue
 
+            # NEW: pass direct DBSCAN controls
             next_cluster_id, apply_stats = apply_tile_group_clustering(
                 xyz_m=xyz_m,
                 pred=pred,
@@ -1652,6 +1565,12 @@ def main(return_clusters: bool = False) -> Any:
                 conf_min=float(best["conf_min"]),
                 global_instance_id=instance_id_full,
                 next_cluster_id=next_cluster_id,
+                direct_dbscan_max=int(args.direct_dbscan_max),
+                direct_eps_from_raw=bool(args.direct_eps_from_raw),
+                direct_eps_percentile=float(args.direct_eps_percentile),
+                direct_eps_bounds=direct_eps_bounds,
+                knn_max_query=int(args.knn_max_query),
+                seed=int(args.seed) + ix * 10007 + iy * 30011 + (99 if gname == "A" else 199),
             )
             record["groups"][gname]["apply_stats"] = apply_stats
 
@@ -1681,6 +1600,10 @@ def main(return_clusters: bool = False) -> Any:
         f.write(f"skip_classes: {sorted(list(skip_classes))}\n")
         f.write(f"group_A: {group_a}\n")
         f.write(f"group_B: {group_b}\n")
+        f.write(f"direct_dbscan_max: {args.direct_dbscan_max}\n")
+        f.write(f"direct_eps_from_raw: {bool(args.direct_eps_from_raw)}\n")
+        f.write(f"direct_eps_percentile: {args.direct_eps_percentile}\n")
+        f.write(f"direct_eps_bounds_m: {direct_eps_bounds}\n")
         f.write(f"assigned_total_points: {assigned_total:,}\n")
         f.write(f"next_cluster_id_final: {next_cluster_id:,}\n")
         f.write(f"elapsed_s_total: {elapsed_all:.2f}\n\n")
@@ -1715,9 +1638,11 @@ def main(return_clusters: bool = False) -> Any:
                 if not isinstance(g, dict):
                     continue
                 f.write(f"  Group {gname}:\n")
-                for k in ["ok", "reason", "points", "voxel0_est", "eps0_est", "voxel_m", "eps_m", "min_points",
-                          "conf_min", "min_cluster_size_raw", "score", "noise_rate", "clustered_rate",
-                          "total_clusters", "total_kept_clusters", "collapse_flags", "giant_cluster_flags", "retuned"]:
+                for k in [
+                    "ok", "reason", "points", "voxel0_est", "eps0_est", "voxel_m", "eps_m", "min_points",
+                    "conf_min", "min_cluster_size_raw", "score", "noise_rate", "clustered_rate",
+                    "total_clusters", "total_kept_clusters", "collapse_flags", "giant_cluster_flags", "retuned"
+                ]:
                     if k in g:
                         f.write(f"    {k}: {g[k]}\n")
                 if "apply_stats" in g:
@@ -1743,6 +1668,10 @@ def main(return_clusters: bool = False) -> Any:
             "skip_classes": sorted(list(skip_classes)),
             "group_A": group_a,
             "group_B": group_b,
+            "direct_dbscan_max": int(args.direct_dbscan_max),
+            "direct_eps_from_raw": bool(args.direct_eps_from_raw),
+            "direct_eps_percentile": float(args.direct_eps_percentile),
+            "direct_eps_bounds_m": direct_eps_bounds,
             "assigned_total_points": int(assigned_total),
             "next_cluster_id_final": int(next_cluster_id),
             "elapsed_s_total": float(elapsed_all),
